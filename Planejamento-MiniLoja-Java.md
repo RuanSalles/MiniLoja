@@ -49,13 +49,13 @@ vendas e emitir recibos.
 
 ### Módulo de produtos
 
--   [ ] Cadastrar produto.
+-   [x] Cadastrar produto.
 -   [ ] Listar produtos.
--   [ ] Consultar produto por identificador.
+-   [x] Consultar produto por identificador (2026-11-22: busca exposta no serviço e no menu).
 -   [ ] Atualizar dados do produto.
 -   [ ] Excluir produto, respeitando as regras do domínio.
--   [ ] Associar produto a uma categoria.
--   [ ] Validar nome, preço e demais dados obrigatórios.
+-   [x] Associar produto a uma categoria.
+-   [x] Validar nome, preço e demais dados obrigatórios no cadastro (entidade + menu).
 
 **Decisão inicial de modelagem:** enquanto a categoria for a única
 diferença entre os produtos, utilizar uma única classe `Produto` e
@@ -65,9 +65,9 @@ ou processo de criação.
 
 ### Módulo de categorias
 
--   [ ] Definir as categorias disponíveis.
--   [ ] Utilizar `enum` para representar as categorias iniciais.
--   [ ] Validar a categoria informada no cadastro de produtos.
+-   [x] Definir as categorias disponíveis (`ELETRONICO`, `FERRAMENTA`, `VESTUARIO`).
+-   [x] Utilizar `enum` para representar as categorias iniciais.
+-   [x] Validar a categoria informada no cadastro de produtos (2026-11-22: valor inválido gera mensagem e nova tentativa).
 
 > A utilização de `enum` é suficiente para o escopo inicial. Um CRUD
 > independente de categorias só deverá ser criado se houver necessidade
@@ -196,15 +196,20 @@ src/main/java/
 
 ### Regras de organização
 
--   [ ] Entidades não devem ler dados diretamente do terminal.
--   [ ] Serviços não devem depender de `Scanner` ou de detalhes da
+-   [x] Entidades não devem ler dados diretamente do terminal.
+-   [x] Serviços não devem depender de `Scanner` ou de detalhes da
     interface.
--   [ ] Menus devem coletar dados e chamar os serviços apropriados.
--   [ ] Regras de negócio devem ficar no domínio ou nos serviços
-    responsáveis pelo caso de uso.
--   [ ] Evitar classes e interfaces sem responsabilidade clara.
--   [ ] Evitar dependências desnecessárias entre módulos.
--   [ ] Manter a aplicação executável ao final de cada etapa.
+-   [x] Menus devem coletar dados e chamar os serviços apropriados
+    (cadastro e busca verificados em 2026-11-22; demais operações ainda
+    não expostas).
+-   [x] Regras de negócio devem ficar no domínio ou nos serviços
+    responsáveis pelo caso de uso; “produto não encontrado” usa exceção
+    de domínio (`ProductNotFoundException`).
+-   [x] Evitar classes e interfaces sem responsabilidade clara.
+-   [ ] Evitar dependências desnecessárias entre módulos — pendente:
+    `ProdutoService` ainda recebe `ProdutoRepositoryInMemory` em vez de
+    `ProdutoRepository`.
+-   [x] Manter a aplicação executável ao final de cada etapa.
 
 ------------------------------------------------------------------------
 
@@ -246,18 +251,23 @@ camada de domínio e armazenamento.
 -   [x] Criar contrato `ProdutoRepository`.
 -   [x] Criar implementação `ProdutoRepositoryInMemory`.
 -   [x] Implementar salvar.
--   [x] Implementar buscar por ID.
--   [x] Implementar listar todos.
+-   [x] Implementar buscar por ID (2026-11-22: exposto em `ProdutoService` e no `ProdutoMenu`, que imprime o produto encontrado).
+-   [x] Implementar listar todos (repositório; ainda sem exposição no terminal).
 -   [~] Implementar atualizar (disponível no repositório; falta expor no serviço e no menu).
 -   [~] Implementar remover (disponível no repositório como `excluir`; falta expor no serviço e no menu).
--   [~] Criar `ProdutoService` (criado, mas apenas com cadastro e dependente da implementação em memória).
--   [~] Implementar validações de cadastro e atualização (cadastro na entidade; falta o fluxo de atualização).
--   [~] Criar menu de produtos (criado; apenas a opção de cadastrar está funcional).
--   [~] Tratar identificadores inexistentes e entradas inválidas (parcial no repositório; faltas no terminal).
--   [~] Testar manualmente todos os fluxos (build e cadastro verificados; demais fluxos indisponíveis).
+-   [~] Criar `ProdutoService` (cadastro e busca prontos; ainda dependente da implementação em memória).
+-   [~] Implementar validações de cadastro e atualização (cadastro validado na entidade e no menu; falta o fluxo de atualização).
+-   [~] Criar menu de produtos (cadastro e busca funcionais; opções 3 a 5 pendentes).
+-   [~] Tratar identificadores inexistentes e entradas inválidas (preço, categoria, UUID e ID inexistente tratados; falta `InputMismatchException` nas opções de menu).
+-   [~] Testar manualmente todos os fluxos (build, cadastro e busca — sucesso, ID inexistente e ID inválido — verificados; demais fluxos indisponíveis).
 
 **Conceitos Java:** interfaces, `List`, `Map`, `HashMap`, `Optional`,
 generics, exceções e separação de responsabilidades.
+
+**Aderência registrada em 2026-11-22:** **≈75%** da Etapa 1 (era ≈71% em
+2026-11-20). Busca por ID concluída de ponta a ponta e tratamento de
+entradas evoluído no terminal; veja evidências e cálculo em
+`CHECKLIST_ETAPA1_VALIDACAO.md`.
 
 **Critério de conclusão:** o CRUD funciona pelo terminal e as regras não
 dependem da implementação em memória.
@@ -528,20 +538,20 @@ Use esta lista como referência de estudo ao longo das etapas.
 -   [ ] Encapsulamento e modificadores de acesso.
 -   [ ] Herança, abstração e polimorfismo.
 -   [ ] Interfaces e classes abstratas.
--   [ ] Enums.
+-   [x] Enums.
 -   [ ] Records.
 -   [ ] Generics.
 -   [ ] Collections: `List`, `Set`, `Map`, `Queue`.
 -   [ ] `HashMap`, `HashSet`, `ArrayList` e `EnumMap`.
 -   [ ] `equals()` e `hashCode()`.
--   [ ] Exceções checked e unchecked.
--   [ ] `Optional`.
+-   [x] Exceções checked e unchecked.
+-   [x] `Optional` (inclusive `ifPresentOrElse` para sucesso/falha no menu).
 -   [ ] Lambdas e functional interfaces.
 -   [ ] Streams.
--   [ ] `BigDecimal`.
+-   [x] `BigDecimal` (valores monetários e validação de preço no menu).
 -   [ ] API `java.time`.
 -   [ ] I/O e NIO.
--   [ ] Maven.
+-   [x] Maven.
 -   [ ] JUnit.
 -   [ ] JDBC.
 -   [ ] Transações e gerenciamento de recursos.
@@ -592,6 +602,11 @@ Para cada funcionalidade:
   2026-11-20 Etapa 1         Contrato e repositório em memória,         Service e menu parciais; entradas inválidas ainda
                              `ProdutoService` e menus criados;          não tratadas. Ver `CHECKLIST_ETAPA1_VALIDACAO.md`.
                              cadastro funcional pelo terminal.
+
+  2026-11-22 Etapa 1         Busca por ID de ponta a ponta (service +   `Optional` devolvido e descartado pelo chamador não
+                             menu), tratamento de preço/categoria/      imprime nada: corrigido com `ifPresentOrElse` no
+                             UUID/ID inexistente, `0 - Sair`, `break`   menu. `return` não encerra a aplicação; `.class`
+                             nos switches e rótulos do menu ajustados.   defasado exige recompilar. Aderência ≈75%.
 
 ------------------------------------------------------------------------
 

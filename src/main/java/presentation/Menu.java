@@ -17,11 +17,20 @@ public class Menu {
         do {
             System.out.println("\n====MINILOJA====");
             System.out.println("1 - Produtos");
+            System.out.println("0 - Sair");
             opcao = scanner.nextInt();
             scanner.nextLine();
 
             switch (opcao) {
-                case 1: produtoMenu.executar();
+                case 0:
+                    System.out.println("Obrigado pela preferência!");
+                    System.out.println("Saindo da loja!");
+                    break;
+                case 1:
+                    produtoMenu.executar();
+                    break;
+                default:
+                    System.out.println("Opção inválida! Tente novamente");
             }
 
         } while (opcao != 0);

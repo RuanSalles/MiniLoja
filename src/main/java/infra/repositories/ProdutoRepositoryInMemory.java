@@ -1,6 +1,7 @@
 package infra.repositories;
 
 import domain.entities.Produto;
+import domain.exceptions.ProductNotFoundException;
 
 import java.util.*;
 
@@ -25,7 +26,7 @@ public class ProdutoRepositoryInMemory implements ProdutoRepository {
     @Override
     public void atualizar(Produto produto) {
         if(!produtos.containsKey(produto.getId())) {
-            throw new IllegalArgumentException("Produto não encontrado");
+            throw new ProductNotFoundException("Produto não encontrado");
         }
         produtos.put(produto.getId(), produto);
     }
@@ -33,7 +34,7 @@ public class ProdutoRepositoryInMemory implements ProdutoRepository {
     @Override
     public void excluir(Produto produto) {
         if(!produtos.containsKey(produto.getId())) {
-            throw new IllegalArgumentException("Produto não encontrado");
+            throw new ProductNotFoundException("Produto não encontrado");
         }
         produtos.remove(produto.getId());
     }
