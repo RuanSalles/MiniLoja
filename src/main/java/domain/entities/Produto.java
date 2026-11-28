@@ -17,22 +17,41 @@ public class Produto {
     private Integer quantidade;
 
     public Produto(String nome, BigDecimal preco, ProdutoCategoria categoria, String descricao) {
-        // Motivação: impedir nome nulo/vazio/espacos; identidade de exibição não pode ser em branco.
-        if (nome == null || nome.isBlank()) {
-            throw new InvalidProductArgumentException("Nome do produto não pode ser nulo ou vazio");
-        }
-        // Motivação: preco obrigatório e monetário; rejeita nulo e evita valor negativo (regra de domínio inicial).
-        if (preco == null || preco.compareTo(BigDecimal.ZERO) < 0) {
-            throw new InvalidProductArgumentException("Preço do produto não pode ser nulo ou negativo");
-        }
-        // Motivação: categoria define classificação obrigatória do produto (enum), não pode ser ausente.
-        this.categoria = Objects.requireNonNull(categoria, "Categoria do produto não pode ser nula");
-        // Motivação: descricao é campo obrigatório na modelagem atual; evita estado nulo em saídas/serialização simples.
-        this.descricao = Objects.requireNonNull(descricao, "Descrição do produto não pode ser nula");
+        // Correção: validações extraídas para serem reutilizadas também na atualização.
+        validarNome(nome);
+        validarPreco(preco);
+        validarCategoria(categoria);
+        validarDescricao(descricao);
+        this.categoria = categoria;
+        this.descricao = descricao;
         this.id = UUID.randomUUID();
         this.nome = nome.trim();
         this.preco = preco;
         this.quantidade = 0;
+    }
+
+    private void validarNome(String nome) {
+        // Motivação: impedir nome nulo/vazio/espacos; identidade de exibição não pode ser em branco.
+        if (nome == null || nome.isBlank()) {
+            throw new InvalidProductArgumentException("Nome do produto não pode ser nulo ou vazio");
+        }
+    }
+
+    private void validarPreco(BigDecimal preco) {
+        // Motivação: preco obrigatório e monetário; rejeita nulo e evita valor negativo (regra de domínio inicial).
+        if (preco == null || preco.compareTo(BigDecimal.ZERO) < 0) {
+            throw new InvalidProductArgumentException("Preço do produto não pode ser nulo ou negativo");
+        }
+    }
+
+    private void validarCategoria(ProdutoCategoria categoria) {
+        // Motivação: categoria define classificação obrigatória do produto (enum), não pode ser ausente.
+        Objects.requireNonNull(categoria, "Categoria do produto não pode ser nula");
+    }
+
+    private void validarDescricao(String descricao) {
+        // Motivação: descricao é campo obrigatório na modelagem atual; evita estado nulo em saídas/serialização simples.
+        Objects.requireNonNull(descricao, "Descrição do produto não pode ser nula");
     }
 
     public String getNome() {
@@ -81,6 +100,18 @@ public class Produto {
             throw new InvalidProductQuantityException("Não é possível remover quantidade maior que a disponível");
         }
         this.quantidade -= quantidade;
+    }
+
+    public void atualizarDados(String nome, BigDecimal preco, ProdutoCategoria categoria, String descricao) {
+        // Correção: valida os novos valores antes de alterar o estado do produto.
+        validarNome(nome);
+        validarPreco(preco);
+        validarCategoria(categoria);
+        validarDescricao(descricao);
+        this.nome = nome.trim();
+        this.preco = preco;
+        this.categoria = categoria;
+        this.descricao = descricao;
     }
 
     @Override
