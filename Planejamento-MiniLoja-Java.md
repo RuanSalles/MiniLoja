@@ -19,17 +19,22 @@ vendas e emitir recibos.
 
 ### Objetivos de aprendizagem
 
--   [ ] Consolidar sintaxe e recursos da linguagem Java.
--   [ ] Praticar encapsulamento, abstração, composição, herança e
-    polimorfismo.
--   [ ] Trabalhar com interfaces, enums, generics e collections.
--   [ ] Entender organização em camadas e separação de
+-   [x] Consolidar sintaxe e recursos da linguagem Java.
+-   [~] Praticar encapsulamento, abstração, composição, herança e
+    polimorfismo (encapsulamento/abstração/composição exercitados;
+    herança e polimorfismo ainda não foram necessários).
+-   [x] Trabalhar com interfaces, enums, generics e collections.
+-   [x] Entender organização em camadas e separação de
     responsabilidades.
--   [ ] Aprender a modelar regras de negócio sem depender de frameworks.
--   [ ] Identificar problemas reais que justifiquem Design Patterns.
--   [ ] Implementar persistência inicialmente em memória e, depois, em
-    arquivos e banco relacional.
--   [ ] Desenvolver testes automatizados e código de fácil manutenção.
+-   [x] Aprender a modelar regras de negócio sem depender de frameworks.
+-   [x] Identificar problemas reais que justifiquem Design Patterns
+    (Factory Method descartado; Repository aplicado).
+-   [~] Implementar persistência inicialmente em memória e, depois, em
+    arquivos e banco relacional (memória concluída; arquivos/JDBC
+    previstos nas Etapas 7 e 8).
+-   [~] Desenvolver testes automatizados e código de fácil manutenção
+    (fluxos validados manualmente em 2026-11-28; JUnit previsto na
+    Etapa 9).
 
 ### Restrições iniciais
 
@@ -50,12 +55,12 @@ vendas e emitir recibos.
 ### Módulo de produtos
 
 -   [x] Cadastrar produto.
--   [ ] Listar produtos.
+-   [x] Listar produtos (2026-11-28: serviço + menu, com mensagem para lista vazia).
 -   [x] Consultar produto por identificador (2026-11-22: busca exposta no serviço e no menu).
--   [ ] Atualizar dados do produto.
--   [ ] Excluir produto, respeitando as regras do domínio.
+-   [x] Atualizar dados do produto (2026-11-28: serviço + menu; `id` e `quantidade` preservados).
+-   [x] Excluir produto, respeitando as regras do domínio (2026-11-28: serviço + menu; ID inexistente tratado).
 -   [x] Associar produto a uma categoria.
--   [x] Validar nome, preço e demais dados obrigatórios no cadastro (entidade + menu).
+-   [x] Validar nome, preço e demais dados obrigatórios no cadastro e na atualização (entidade + menu).
 
 **Decisão inicial de modelagem:** enquanto a categoria for a única
 diferença entre os produtos, utilizar uma única classe `Produto` e
@@ -75,13 +80,13 @@ ou processo de criação.
 
 ### Módulo de estoque
 
--   [ ] Consultar quantidade disponível de um produto.
--   [ ] Registrar entrada de mercadorias.
--   [ ] Registrar saída de mercadorias.
--   [ ] Realizar ajuste de quantidade.
--   [ ] Impedir estoque negativo.
+-   [x] Consultar quantidade disponível de um produto (`Produto.getQuantidade()`).
+-   [~] Registrar entrada de mercadorias (`Produto.adicionarQuantidade`, sem serviço/menu).
+-   [~] Registrar saída de mercadorias (`Produto.removerQuantidade`, sem serviço/menu).
+-   [~] Realizar ajuste de quantidade (métodos de domínio disponíveis, sem operação dedicada).
+-   [x] Impedir estoque negativo (validações em `adicionarQuantidade`/`removerQuantidade`).
 -   [ ] Consultar histórico de movimentações.
--   [ ] Validar disponibilidade antes de concluir uma venda.
+-   [ ] Validar disponibilidade antes de concluir uma venda (previsto na Etapa 5).
 
 ### Módulo de carrinho
 
@@ -168,10 +173,14 @@ src/main/java/
 │   ├── enums/
 │   ├── interfaces/
 │   └── exceptions/
-└── infrastructure/
+└── infra/
     ├── repositories/
     └── documents/
 ```
+
+> Decisão de nomenclatura (2026-11-28): manter `infra` (pacote já usado
+> pelo código) em vez de `infrastructure`; não há ganho em renomear
+> pacotes neste momento.
 
 ### Responsabilidades
 
@@ -200,16 +209,18 @@ src/main/java/
 -   [x] Serviços não devem depender de `Scanner` ou de detalhes da
     interface.
 -   [x] Menus devem coletar dados e chamar os serviços apropriados
-    (cadastro e busca verificados em 2026-11-22; demais operações ainda
-    não expostas).
+    (cadastro, busca, listagem, atualização e exclusão verificados em
+    2026-11-28).
 -   [x] Regras de negócio devem ficar no domínio ou nos serviços
     responsáveis pelo caso de uso; “produto não encontrado” usa exceção
-    de domínio (`ProductNotFoundException`).
+    de domínio (`ProductNotFoundException`), capturada nos fluxos de
+    atualização e exclusão do menu.
 -   [x] Evitar classes e interfaces sem responsabilidade clara.
--   [ ] Evitar dependências desnecessárias entre módulos — pendente:
+-   [~] Evitar dependências desnecessárias entre módulos — pendente:
     `ProdutoService` ainda recebe `ProdutoRepositoryInMemory` em vez de
     `ProdutoRepository`.
--   [x] Manter a aplicação executável ao final de cada etapa.
+-   [x] Manter a aplicação executável ao final de cada etapa (build e
+    execução verificados em 2026-11-28).
 
 ------------------------------------------------------------------------
 
@@ -221,8 +232,8 @@ src/main/java/
 antes de expandir o sistema.
 
 -   [x] Revisar a implementação atual de Factory Method.
--   [~] Registrar no README ou em uma nota técnica o que foi aprendido
-    com o padrão.
+-   [x] Registrar no README ou em uma nota técnica o que foi aprendido
+    com o padrão (seção “O que aprendi na Etapa 0”).
 -   [x] Manter uma branch ou tag com a implementação anterior, se for
     útil para consulta.
 -   [x] Transformar `Produto` em uma classe concreta, caso categoria
@@ -235,7 +246,7 @@ antes de expandir o sistema.
 -   [x] Definir identificador único para produto.
 -   [x] Definir validações essenciais da entidade.
 -   [x] Organizar os pacotes iniciais.
--   [~] Garantir que o projeto compile e execute.
+-   [x] Garantir que o projeto compile e execute (2026-11-28: `mvn compile` e `Main` executados).
 
 **Conceitos Java:** classes, objetos, construtores, encapsulamento,
 `enum`, `UUID`, `BigDecimal`, pacotes e modificadores de acesso.
@@ -252,22 +263,23 @@ camada de domínio e armazenamento.
 -   [x] Criar implementação `ProdutoRepositoryInMemory`.
 -   [x] Implementar salvar.
 -   [x] Implementar buscar por ID (2026-11-22: exposto em `ProdutoService` e no `ProdutoMenu`, que imprime o produto encontrado).
--   [x] Implementar listar todos (repositório; ainda sem exposição no terminal).
--   [~] Implementar atualizar (disponível no repositório; falta expor no serviço e no menu).
--   [~] Implementar remover (disponível no repositório como `excluir`; falta expor no serviço e no menu).
--   [~] Criar `ProdutoService` (cadastro e busca prontos; ainda dependente da implementação em memória).
--   [~] Implementar validações de cadastro e atualização (cadastro validado na entidade e no menu; falta o fluxo de atualização).
--   [~] Criar menu de produtos (cadastro e busca funcionais; opções 3 a 5 pendentes).
--   [~] Tratar identificadores inexistentes e entradas inválidas (preço, categoria, UUID e ID inexistente tratados; falta `InputMismatchException` nas opções de menu).
--   [~] Testar manualmente todos os fluxos (build, cadastro e busca — sucesso, ID inexistente e ID inválido — verificados; demais fluxos indisponíveis).
+-   [x] Implementar listar todos (2026-11-28: exposto no serviço e no menu, com mensagem para lista vazia).
+-   [x] Implementar atualizar (2026-11-28: serviço + menu; método de domínio `atualizarDados` preserva `id` e `quantidade`).
+-   [x] Implementar remover (2026-11-28: exposto como `excluirProduto(UUID)` no serviço e opção `5` no menu).
+-   [~] Criar `ProdutoService` (CRUD completo em 2026-11-28; ainda dependente da implementação em memória).
+-   [x] Implementar validações de cadastro e atualização (2026-11-28: validações extraídas em `Produto` e reutilizadas nos dois fluxos).
+-   [x] Criar menu de produtos (2026-11-28: opções `1` a `5` funcionais; opção `0` sai sem cair no `default`).
+-   [~] Tratar identificadores inexistentes e entradas inválidas (preço, categoria, UUID, ID inexistente e opção inválida tratados; falta `InputMismatchException` nas opções de menu).
+-   [x] Testar manualmente todos os fluxos (2026-11-28: build + cadastro, busca, listagem, atualização, exclusão e cenários de erro).
 
 **Conceitos Java:** interfaces, `List`, `Map`, `HashMap`, `Optional`,
 generics, exceções e separação de responsabilidades.
 
-**Aderência registrada em 2026-11-22:** **≈75%** da Etapa 1 (era ≈71% em
-2026-11-20). Busca por ID concluída de ponta a ponta e tratamento de
-entradas evoluído no terminal; veja evidências e cálculo em
-`CHECKLIST_ETAPA1_VALIDACAO.md`.
+**Aderência registrada em 2026-11-28:** **≈96%** da Etapa 1 (era ≈75% em
+2026-11-22 e ≈71% em 2026-11-20). CRUD completo pelo terminal, com
+validações reutilizadas no domínio e tratamento de erros no menu; falta
+apenas a inversão de dependência do serviço para concluir o critério da
+etapa. Veja evidências e cálculo em `CHECKLIST_ETAPA1_VALIDACAO.md`.
 
 **Critério de conclusão:** o CRUD funciona pelo terminal e as regras não
 dependem da implementação em memória.
@@ -277,13 +289,13 @@ dependem da implementação em memória.
 **Objetivo:** controlar quantidades e registrar movimentações de
 estoque.
 
--   [ ] Definir como o estoque será associado ao produto.
--   [ ] Modelar movimentação de estoque.
--   [ ] Implementar entrada.
--   [ ] Implementar saída.
--   [ ] Implementar ajuste.
--   [ ] Impedir quantidades negativas.
--   [ ] Consultar saldo por produto.
+-   [x] Definir como o estoque será associado ao produto (atributo `quantidade` em `Produto`).
+-   [ ] Modelar movimentação de estoque (ainda não existe entidade de movimentação).
+-   [~] Implementar entrada (`Produto.adicionarQuantidade`, sem serviço/menu).
+-   [~] Implementar saída (`Produto.removerQuantidade`, sem serviço/menu).
+-   [~] Implementar ajuste (métodos de domínio disponíveis, sem fluxo dedicado).
+-   [x] Impedir quantidades negativas (validações na entidade, herdadas da Etapa 0).
+-   [x] Consultar saldo por produto (`Produto.getQuantidade()`).
 -   [ ] Listar movimentações.
 -   [ ] Criar serviço e menu de estoque.
 -   [ ] Criar testes para entradas, saídas, ajustes e situações
@@ -519,13 +531,17 @@ Para cada padrão considerado, registrar:
 -   **Consequência:** o que melhorou e qual complexidade foi adicionada?
 
   Padrão           Decisão     Justificativa
-  ---------------- ----------- ---------------
-  Factory Method   A avaliar   
-  Strategy         A avaliar   
-  Builder          A avaliar   
-  Observer         A avaliar   
-  State            A avaliar   
-  Decorator        A avaliar   
+  ---------------- ----------- --------------------------------------------
+  Factory Method   Descartado  Sem variação real de produto; fábricas e
+                               subclasses removidas na Etapa 0.
+  Strategy         A avaliar   Aplicar na Etapa 4 se descontos divergerem.
+  Builder          A avaliar   Somente se a montagem de recibos ficar complexa.
+  Observer         A avaliar   Sem interessados múltiplos no escopo atual.
+  State            A avaliar   Reavaliar na Etapa 5 com transições de venda.
+  Decorator        A avaliar   Sem necessidade hoje de composição de
+                               responsabilidades.
+  Repository       Aplicado    `ProdutoRepository` separa regras de negócio
+                               dos detalhes de persistência em memória.
 
 ------------------------------------------------------------------------
 
@@ -533,22 +549,26 @@ Para cada padrão considerado, registrar:
 
 Use esta lista como referência de estudo ao longo das etapas.
 
--   [ ] Sintaxe, tipos primitivos e tipos de referência.
--   [ ] Classes, objetos, construtores e sobrecarga.
--   [ ] Encapsulamento e modificadores de acesso.
--   [ ] Herança, abstração e polimorfismo.
--   [ ] Interfaces e classes abstratas.
+-   [x] Sintaxe, tipos primitivos e tipos de referência.
+-   [x] Classes, objetos, construtores e sobrecarga.
+-   [x] Encapsulamento e modificadores de acesso.
+-   [~] Herança, abstração e polimorfismo (abstração usada; herança e
+    polimorfismo seguem sem aplicação real no escopo atual).
+-   [x] Interfaces e classes abstratas (`ProdutoRepository` e
+    `ProductDomainException`).
 -   [x] Enums.
 -   [ ] Records.
--   [ ] Generics.
--   [ ] Collections: `List`, `Set`, `Map`, `Queue`.
--   [ ] `HashMap`, `HashSet`, `ArrayList` e `EnumMap`.
+-   [x] Generics (`List<Produto>`, `Optional<Produto>`).
+-   [x] Collections: `List`, `Set`, `Map`, `Queue` (`List` e `Map` em uso).
+-   [x] `HashMap`, `HashSet`, `ArrayList` e `EnumMap` (`HashMap` e
+    `ArrayList` em uso).
 -   [ ] `equals()` e `hashCode()`.
 -   [x] Exceções checked e unchecked.
 -   [x] `Optional` (inclusive `ifPresentOrElse` para sucesso/falha no menu).
--   [ ] Lambdas e functional interfaces.
+-   [x] Lambdas e functional interfaces (`ifPresentOrElse` e
+    `System.out::println` no menu).
 -   [ ] Streams.
--   [x] `BigDecimal` (valores monetários e validação de preço no menu).
+-   [x] `BigDecimal` (valores monetários, validação de preço no menu e no domínio).
 -   [ ] API `java.time`.
 -   [ ] I/O e NIO.
 -   [x] Maven.
@@ -562,16 +582,17 @@ Use esta lista como referência de estudo ao longo das etapas.
 
 Antes de considerar um módulo concluído, verificar:
 
--   [ ] O requisito funcional está implementado.
--   [ ] As entradas inválidas são tratadas.
--   [ ] As regras de negócio estão protegidas.
--   [ ] As responsabilidades estão separadas.
--   [ ] Não há dependência desnecessária da interface de terminal.
--   [ ] Os valores monetários usam `BigDecimal`.
--   [ ] Os cenários principais e de erro foram testados.
--   [ ] O código compila e a aplicação continua executável.
--   [ ] A decisão por abstrações e padrões está justificada.
--   [ ] O README ou documentação foi atualizado quando necessário.
+-   [x] O requisito funcional está implementado (CRUD de produtos em 2026-11-28).
+-   [~] As entradas inválidas são tratadas (preço, categoria, UUID, ID
+    inexistente e opção inválida; falta `InputMismatchException`).
+-   [x] As regras de negócio estão protegidas (validações comuns no domínio).
+-   [x] As responsabilidades estão separadas (presentation/application/domain/infra).
+-   [x] Não há dependência desnecessária da interface de terminal.
+-   [x] Os valores monetários usam `BigDecimal`.
+-   [x] Os cenários principais e de erro foram testados manualmente em 2026-11-28.
+-   [x] O código compila e a aplicação continua executável.
+-   [x] A decisão por abstrações e padrões está justificada (ver item 5).
+-   [x] O README e os checklists foram atualizados em 2026-11-28.
 
 ------------------------------------------------------------------------
 
@@ -604,9 +625,17 @@ Para cada funcionalidade:
                              cadastro funcional pelo terminal.
 
   2026-11-22 Etapa 1         Busca por ID de ponta a ponta (service +   `Optional` devolvido e descartado pelo chamador não
-                             menu), tratamento de preço/categoria/      imprime nada: corrigido com `ifPresentOrElse` no
-                             UUID/ID inexistente, `0 - Sair`, `break`   menu. `return` não encerra a aplicação; `.class`
-                             nos switches e rótulos do menu ajustados.   defasado exige recompilar. Aderência ≈75%.
+                              menu), tratamento de preço/categoria/      imprime nada: corrigido com `ifPresentOrElse` no
+                              UUID/ID inexistente, `0 - Sair`, `break`   menu. `return` não encerra a aplicação; `.class`
+                              nos switches e rótulos do menu ajustados.   defasado exige recompilar. Aderência ≈75%.
+
+  2026-11-28 Etapa 1         CRUD completo pelo terminal: listar,      Lambda com variáveis reatribuídas não compila;
+                              atualizar e excluir expostos no serviço   corrigido chamando o service diretamente.
+                              e no menu; validações extraídas em        `atualizarDados` reaproveita as regras do
+                              `Produto`; `case 0` e mensagens de erro   construtor. Listagem exigia impressão no menu.
+                              ajustadas; todos os fluxos testados.      Aderência ≈96%; falta inverter a dependência
+                                                                        do serviço para a interface `ProdutoRepository`.
+
 
 ------------------------------------------------------------------------
 
