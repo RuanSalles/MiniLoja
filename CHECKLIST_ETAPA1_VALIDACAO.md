@@ -2,10 +2,10 @@
 
 **Fonte de referência:** `Planejamento-MiniLoja-Java.md` → “4. Roadmap por etapas → Etapa 1 — CRUD de produtos e repositório em memória”.  
 **Data da validação/atualização:** 2026-11-20; **última revisão:** 2026-12-12 (ambiente local).  
-**Branch observado:** `feat/implementacao-jsp` (git; evoluções anteriores da Etapa 1 herdadas de `main`, e ajustes de 2026-12-12 na working tree).  
-**Commits de origem da implementação:** `894f24f iniciada implementação`, `142adfd documentacao`.  
+**Branch observado:** `main` (git; PR #3 `feat/implementacao-jsp` já mesclado em `734f0b1`, com ajustes de JSP na working tree em 2026-12-12).  
+**Commits de origem da implementação:** `894f24f iniciada implementação`, `142adfd documentacao`, `bf76deb implementação JSP`.  
 **Critério de conclusão do plano:** “o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”.  
-**Resultado da aderência:** **CONCLUÍDO NO CRITÉRIO DA ETAPA (≈98% no checklist detalhado)** — CRUD completo pelo terminal, validações reutilizadas no domínio, erros de negócio tratados e inversão de dependência concluída (`ProdutoService` agora depende apenas da interface `ProdutoRepository`). Resta apenas o tratamento de `InputMismatchException` nas opções numéricas dos menus (além dos testes automatizados previstos na Etapa 9).  
+**Resultado da aderência:** **CONCLUÍDO NO CRITÉRIO DA ETAPA (≈98% no checklist detalhado)** — CRUD completo pelo terminal, validações reutilizadas no domínio, erros de negócio tratados e inversão de dependência concluída (`ProdutoService` agora depende apenas da interface `ProdutoRepository`). A camada **Web (JSP + Servlets)** foi adicionada como evolução da etapa e cobre **cadastro, listagem, consulta para edição e atualização**; a **exclusão ainda não foi exposta na Web**. Resta apenas o tratamento de `InputMismatchException` nas opções numéricas dos menus (além dos testes automatizados previstos na Etapa 9).  
 **Checklist da etapa anterior:** `CHECKLIST_ETAPA0_VALIDACAO.md`.
 
 ---
@@ -23,7 +23,17 @@
 - [x] `presentation.ProdutoMenu` — menu de produtos (`ProdutoMenu.java:13`)
 - [x] `Main` — composição das dependências na raiz (`Main.java:14-21`)
 - [x] `pom.xml` Java 21 (Maven), evoluído em 2026-12-12 na branch `feat/implementacao-jsp` para `<packaging>war</packaging>` com `jakarta.servlet-api:6.0.0` (`provided`) e profile `deploy-tomcat`
-- [~] Camada Web inicial (`feat/implementacao-jsp` em 2026-12-12): `web.xml` (Jakarta EE 6.0), `index.jsp` com Bootstrap 5.3.9 CDN e `ProdutoServlet.java` (placeholder inicial)
+- [x] Camada Web concluída nesta evolução (2026-12-12): `web.xml` (Jakarta EE 6.0), `index.jsp` (Bootstrap 5.3.9 CDN + `ProdutoCategoria` + ambiente + **card de Produtos com link para `/produtos`**), `produtos.jsp`, `editar-produto.jsp` e `ProdutoServlet.java` (`@WebServlet("/produtos")`) com cadastro, listagem, edição e atualização
+
+#### Cobertura funcional da camada Web (2026-12-12)
+- [x] **Navegação:** o card **Produtos** do `index.jsp` aponta para `<contexto>/produtos`; o brand/navbar das telas retorna para `<contexto>/`
+- [x] **Cadastro:** `POST /produtos` → `ProdutoService.cadastrarProduto(...)` → `sendRedirect` para `/produtos?sucesso` (mensagem exibida no JSP)
+- [x] **Listagem:** `GET /produtos` → `request.setAttribute("produtos", ...)` + `categorias` → `forward` para `produtos.jsp`
+- [x] **Consulta para edição:** `GET /produtos?acao=editar&id=<UUID>` → valida UUID (`400`), busca produto (`404` se ausente) → `forward` para `editar-produto.jsp`
+- [x] **Atualização:** `POST /produtos` com `acao=atualizar` → `ProdutoService.atualizarProduto(...)` → `sendRedirect` para `/produtos?sucesso`
+- [x] **Tratamento de erros:** `doPost` captura `RuntimeException`, define o atributo `erro` e reencaminha para o JSP (mensagem no topo da página)
+- [ ] **Exclusão na Web:** ainda não há rota/fluxo no `ProdutoServlet` nem botão nos JSPs (operações de exclusão existem no serviço/repositório e no terminal)
+- [~] **Falha de atualização:** o `catch` de `doPost` reexecuta `doGet` sem `acao` (nova listagem), retornando à listagem em vez de permanecer no formulário de edição
 
 ### Contrato e repositório (Etapa 1)
 - [x] Contrato `ProdutoRepository` com `salvar`, `buscarPorId`, `buscarTodos`, `atualizar`, `excluir` (`ProdutoRepository.java:10-14`)
@@ -63,7 +73,8 @@
 
 ### Build/execução
 - [x] `mvn -q -DskipTests compile` executado na raiz com sucesso (exit 0) em 2026-11-20 e 2026-11-22; `mvn -q compile` em 2026-11-28; `mvn -q clean verify` com sucesso (exit 0) em 2026-12-12
-- [x] Deploy Web (`mvn -q package -Pdeploy-tomcat` no `tomcat10.service` do WSL) validado em 2026-12-12 com `HTTP/1.1 200` em `http://localhost:8080/miniloja/` (`index.jsp` + `ProdutoCategoria`)
+- [x] `mvn -q clean package -DskipTests` executado em 2026-12-12 com sucesso (exit 0), gerando `target/miniloja.war` (≈23 KB) contendo `index.jsp`, `produtos.jsp`, `editar-produto.jsp`, `WEB-INF/web.xml` e `WEB-INF/classes/controller/ProdutoServlet.class`
+- [x] Deploy Web (`mvn -q package -Pdeploy-tomcat` no `tomcat10.service` do WSL) validado em 2026-12-12 com `HTTP/1.1 200` em `http://localhost:8080/miniloja/` (`index.jsp` + `ProdutoCategoria`); os fluxos de `produtos.jsp`/`editar-produto.jsp` são servidos pelo `ProdutoServlet` (build do `war` validado em 2026-12-12)
 - [x] `java -cp target/classes Main` executado com sucesso em 2026-11-22 (cadastro + busca) e 2026-11-28 (CRUD completo e cenários de erro)
 - [x] Testes de 2026-11-28: listagem vazia e com produtos; atualização via menu preservando `id`/`quantidade` e aplicando `trim()`; exclusão com ID válido (item removido da listagem) e ID inexistente (sem stack trace); UUID inválido com nova tentativa; opção `0` sem mensagem de erro
 - [x] Falhas historicamente reproduzidas (`InputMismatchException` em opção e `NumberFormatException` em preço vazio/`ABC`) usadas para subsidiar as melhorias; a de preço está corrigida
@@ -102,7 +113,7 @@
 | Serviços não dependem de `Scanner`/interface | [x] | `ProdutoService` não recebe `Scanner`. |
 | Menus coletam dados e chamam serviços | [x] | Cadastro, busca, listagem, atualização e exclusão chamam `ProdutoService`; a apresentação imprime os dados recebidos. |
 | Regras de negócio no domínio ou serviços | [x] | Validações comuns em `Produto`; “produto não encontrado” usa `ProductNotFoundException` no repositório e no serviço, com mensagens amigáveis no menu. |
-| Evitar classes/interfaces sem responsabilidade clara | [x] | Contrato, implementação, serviço e menus têm papéis distintos (`ProdutoServlet` criado como ponto inicial da camada Web). |
+| Evitar classes/interfaces sem responsabilidade clara | [x] | Contrato, implementação, serviço, menus e `ProdutoServlet` (controller Web) têm papéis distintos; os JSPs cuidam apenas da view. |
 | Evitar dependências desnecessárias | [x] | `ProdutoService` depende apenas de `ProdutoRepository` desde 2026-12-12 (`Main` continua compondo `ProdutoRepositoryInMemory` na raiz; possui imports não utilizados: `Produto`, `ProdutoCategoria`, `BigDecimal`). |
 | Manter aplicação executável ao final da etapa | [x] | Compila e executa; os cinco fluxos do CRUD concluem com sucesso e o pacote WAR sobe no Tomcat 10 em 2026-12-12. |
 
@@ -148,8 +159,11 @@
 3. **Concluído em 2026-11-28 — `ProdutoMenu` completo:** `cases 3`, `4` e `5` implementados; a listagem já exibe o `UUID` no `toString()` do produto, permitindo informar o identificador na atualização e na exclusão.
 4. **Pendente — tratar `InputMismatchException` nas opções de menu** (`Menu.java:21`, `ProdutoMenu.java:35`), exibindo mensagem clara e limpando o buffer do `Scanner`. Preço, categoria, UUID, ID inexistente e opção inválida já são tratados.
 
-### Evolução adicional iniciada em 2026-12-12 (`feat/implementacao-jsp`)
-- Ambiente Web configurado no `pom.xml` (`war`, `jakarta.servlet-api:6.0.0` `provided`, `finalName` `miniloja` e profile `deploy-tomcat` para `/var/lib/tomcat10/webapps`), com `web.xml` (Jakarta EE 6.0) e `index.jsp` com Bootstrap 5.3.9 CDN integrando `ProdutoCategoria` do domínio. `ProdutoServlet.java` criado como base para o CRUD Web.
+### Evolução adicional consolidada em 2026-12-12 (`feat/implementacao-jsp` → `main`)
+- Ambiente Web no `pom.xml` (`war`, `jakarta.servlet-api:6.0.0` `provided`, `finalName` `miniloja` e profile `deploy-tomcat` para `/var/lib/tomcat10/webapps`), com `web.xml` (Jakarta EE 6.0) e `index.jsp` com Bootstrap 5.3.9 CDN integrando `ProdutoCategoria` do domínio.
+- **`ProdutoServlet` completo** (`@WebServlet("/produtos")`): cadastro, listagem, consulta para edição (com validação de UUID e produto inexistente) e atualização; sucesso via `?sucesso` e erros de negócio reencaminhados aos JSPs.
+- **`produtos.jsp`** (formulário de cadastro + listagem com link de edição) e **`editar-produto.jsp`** (formulário de atualização preenchido) consumindo os atributos do servlet.
+- **Pendências da Web:** expor a **exclusão** (rota + botão), manter o formulário de edição em caso de erro de atualização e rever a concorrência/estado em memória do repositório criado em `init()`.
 
 ### Concluído em 2026-11-22 (itens antes priorizados)
 - Busca por ID de ponta a ponta: serviço devolve `Optional`, menu desembrulha e imprime o produto.
