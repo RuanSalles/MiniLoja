@@ -302,13 +302,14 @@ Servlets** (Jakarta EE, Tomcat 10), publicada como `war` (`miniloja`):
     inexistente) e atualização (`POST acao=atualizar`).
 -   [x] `produtos.jsp` e `editar-produto.jsp` como views, consumindo
     atributos da requisição sem conter regras de negócio.
--   [ ] Expor a exclusão de produtos na Web (rota + botão) — hoje existe
-    no serviço/repositório e no terminal.
+-   [x] Exclusão na Web: `POST acao=excluir` → `excluirProduto(...)` →
+    `sendRedirect` para `/produtos?sucesso=exclusao`, com botão e
+    confirmação (`confirm`) no `produtos.jsp`.
 -   [~] Manter o formulário de edição em caso de erro de atualização e
     revisar concorrência/estado em memória do repositório do servlet.
 
-**Aderência da evolução Web:** cadastro, listagem, consulta e atualização
-**concluídos**; exclusão e refinamentos de erro/concorrência **pendentes**.
+**Aderência da evolução Web:** cadastro, listagem, consulta, atualização e
+exclusão **concluídos**; refinamentos de erro/concorrência **pendentes**.
 A Web reutiliza `ProdutoService` e não duplica as regras do domínio.
 
 ## Etapa 2 --- Estoque
@@ -667,9 +668,9 @@ Para cada funcionalidade:
 
   2026-12-12 Etapa 1         Inversão de dependência concluída          Servlet cria o repositório em `init()` e o
                               (`ProdutoService` → `ProdutoRepository`);   estado é em memória (perdido no redeploy).
-                              camada Web com JSP + Servlets (cadastro,   Exclusão ainda não exposta na Web; erro de
-                              listagem, edição e atualização) publicada  atualização retorna à listagem. Aderência da
-                              como `war` no Tomcat 10.                   Etapa 1 ≈98%; Web com pendências pontuais.
+                              camada Web com JSP + Servlets (cadastro,   Erro de atualização retorna à listagem.
+                              listagem, edição, atualização e exclusão)  Aderência da Etapa 1 ≈98%; refinamentos da
+                              publicada como `war` no Tomcat 10.         Web pendentes.
 
 
 ------------------------------------------------------------------------
