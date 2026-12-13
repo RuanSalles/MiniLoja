@@ -216,9 +216,9 @@ src/main/java/
     de domínio (`ProductNotFoundException`), capturada nos fluxos de
     atualização e exclusão do menu.
 -   [x] Evitar classes e interfaces sem responsabilidade clara.
--   [~] Evitar dependências desnecessárias entre módulos — pendente:
-    `ProdutoService` ainda recebe `ProdutoRepositoryInMemory` em vez de
-    `ProdutoRepository`.
+-   [x] Evitar dependências desnecessárias entre módulos — `ProdutoService`
+    recebe apenas a interface `ProdutoRepository` desde 2026-12-12
+    (inversão de dependência concluída).
 -   [x] Manter a aplicação executável ao final de cada etapa (build e
     execução verificados em 2026-11-28).
 
@@ -266,7 +266,7 @@ camada de domínio e armazenamento.
 -   [x] Implementar listar todos (2026-11-28: exposto no serviço e no menu, com mensagem para lista vazia).
 -   [x] Implementar atualizar (2026-11-28: serviço + menu; método de domínio `atualizarDados` preserva `id` e `quantidade`).
 -   [x] Implementar remover (2026-11-28: exposto como `excluirProduto(UUID)` no serviço e opção `5` no menu).
--   [~] Criar `ProdutoService` (CRUD completo em 2026-11-28; ainda dependente da implementação em memória).
+-   [x] Criar `ProdutoService` (CRUD completo em 2026-11-28; dependência invertida para a interface `ProdutoRepository` em 2026-12-12).
 -   [x] Implementar validações de cadastro e atualização (2026-11-28: validações extraídas em `Produto` e reutilizadas nos dois fluxos).
 -   [x] Criar menu de produtos (2026-11-28: opções `1` a `5` funcionais; opção `0` sai sem cair no `default`).
 -   [~] Tratar identificadores inexistentes e entradas inválidas (preço, categoria, UUID, ID inexistente e opção inválida tratados; falta `InputMismatchException` nas opções de menu).
@@ -275,14 +275,41 @@ camada de domínio e armazenamento.
 **Conceitos Java:** interfaces, `List`, `Map`, `HashMap`, `Optional`,
 generics, exceções e separação de responsabilidades.
 
-**Aderência registrada em 2026-11-28:** **≈96%** da Etapa 1 (era ≈75% em
-2026-11-22 e ≈71% em 2026-11-20). CRUD completo pelo terminal, com
-validações reutilizadas no domínio e tratamento de erros no menu; falta
-apenas a inversão de dependência do serviço para concluir o critério da
-etapa. Veja evidências e cálculo em `CHECKLIST_ETAPA1_VALIDACAO.md`.
+**Aderência registrada em 2026-12-12:** **≈98%** da Etapa 1 (era ≈96% em
+2026-11-28, ≈75% em 2026-11-22 e ≈71% em 2026-11-20). CRUD completo pelo
+terminal, com validações reutilizadas no domínio, tratamento de erros no
+menu e **inversão de dependência concluída** (`ProdutoService` →
+`ProdutoRepository`), atendendo ao critério da etapa. O único subitem
+parcial é o tratamento de `InputMismatchException` nas opções numéricas
+dos menus. Veja evidências e cálculo em `CHECKLIST_ETAPA1_VALIDACAO.md`.
 
 **Critério de conclusão:** o CRUD funciona pelo terminal e as regras não
 dependem da implementação em memória.
+
+### Evolução Web da Etapa 1 (2026-12-12)
+
+Ainda no escopo da Etapa 1, o projeto ganhou uma **camada Web com JSP +
+Servlets** (Jakarta EE, Tomcat 10), publicada como `war` (`miniloja`):
+
+-   [x] `pom.xml` com `packaging` `war`, `jakarta.servlet-api:6.0.0`
+    (`provided`) e profile `deploy-tomcat`; `web.xml` em Jakarta EE 6.0.
+-   [x] `index.jsp`: painel inicial com Bootstrap 5, categorias de
+    `ProdutoCategoria`, dados do ambiente e **card de Produtos com link
+    para `/produtos`** (navegação até o módulo JSP de produtos).
+-   [x] `ProdutoServlet` (`@WebServlet("/produtos")`) como controller Web:
+    cadastro (`POST`), listagem (`GET`), consulta para edição
+    (`GET ?acao=editar&id=...`, com validação de UUID e produto
+    inexistente) e atualização (`POST acao=atualizar`).
+-   [x] `produtos.jsp` e `editar-produto.jsp` como views, consumindo
+    atributos da requisição sem conter regras de negócio.
+-   [ ] Expor a exclusão de produtos na Web (rota + botão) — hoje existe
+    no serviço/repositório e no terminal.
+-   [~] Manter o formulário de edição em caso de erro de atualização e
+    revisar concorrência/estado em memória do repositório do servlet.
+
+**Aderência da evolução Web:** cadastro, listagem, consulta e atualização
+**concluídos**; exclusão e refinamentos de erro/concorrência **pendentes**.
+A Web reutiliza `ProdutoService` e não duplica as regras do domínio.
 
 ## Etapa 2 --- Estoque
 
@@ -572,6 +599,8 @@ Use esta lista como referência de estudo ao longo das etapas.
 -   [ ] API `java.time`.
 -   [ ] I/O e NIO.
 -   [x] Maven.
+-   [x] Web com Servlets e JSP (`@WebServlet`, `doGet`/`doPost`,
+    `forward`/`sendRedirect`, `request.setAttribute`) no Tomcat 10.
 -   [ ] JUnit.
 -   [ ] JDBC.
 -   [ ] Transações e gerenciamento de recursos.
@@ -592,7 +621,7 @@ Antes de considerar um módulo concluído, verificar:
 -   [x] Os cenários principais e de erro foram testados manualmente em 2026-11-28.
 -   [x] O código compila e a aplicação continua executável.
 -   [x] A decisão por abstrações e padrões está justificada (ver item 5).
--   [x] O README e os checklists foram atualizados em 2026-11-28.
+-   [x] O README e os checklists foram atualizados em 2026-12-12 (incluindo a camada Web com JSP).
 
 ------------------------------------------------------------------------
 
@@ -635,6 +664,12 @@ Para cada funcionalidade:
                               `Produto`; `case 0` e mensagens de erro   construtor. Listagem exigia impressão no menu.
                               ajustadas; todos os fluxos testados.      Aderência ≈96%; falta inverter a dependência
                                                                         do serviço para a interface `ProdutoRepository`.
+
+  2026-12-12 Etapa 1         Inversão de dependência concluída          Servlet cria o repositório em `init()` e o
+                              (`ProdutoService` → `ProdutoRepository`);   estado é em memória (perdido no redeploy).
+                              camada Web com JSP + Servlets (cadastro,   Exclusão ainda não exposta na Web; erro de
+                              listagem, edição e atualização) publicada  atualização retorna à listagem. Aderência da
+                              como `war` no Tomcat 10.                   Etapa 1 ≈98%; Web com pendências pontuais.
 
 
 ------------------------------------------------------------------------

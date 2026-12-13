@@ -41,7 +41,8 @@
 
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 mb-4">
         <div class="col">
-            <div class="card h-100 shadow-sm">
+            <a href="<%= request.getContextPath() %>/produtos"
+               class="card h-100 shadow-sm text-decoration-none text-reset">
                 <div class="card-body d-flex flex-column justify-content-between">
                     <div>
                         <h2 class="h5 card-title">Produtos</h2>
@@ -49,9 +50,9 @@
                             Cadastro, listagem, consulta por ID, atualização e remoção de produtos em memória.
                         </p>
                     </div>
-                    <span class="badge text-bg-primary align-self-start">Em integração Web (ProdutoServlet)</span>
+                    <span class="badge text-bg-primary align-self-start">Acessar produtos &rarr;</span>
                 </div>
-            </div>
+            </a>
         </div>
 
         <div class="col">
