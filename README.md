@@ -38,7 +38,7 @@ Por decisão técnica e aderência às orientações do planejamento, **classes 
 
 A Etapa 1 do planejamento (CRUD de produtos com repositório em memória) está **concluída no critério**: **cadastro, consulta por ID, listagem, atualização e exclusão funcionam pelo terminal**, a estrutura em camadas está montada e `ProdutoService` já depende apenas da interface `ProdutoRepository` (inversão de dependência concluída em 2026-12-12).
 
-Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível em `http://localhost:8080/miniloja/`. A Web hoje cobre **cadastro, listagem, consulta para edição e atualização** de produtos; a **exclusão ainda não foi exposta na Web** (existe no serviço/repositório e no terminal).
+Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível em `http://localhost:8080/miniloja/`. A Web hoje cobre **cadastro, listagem, consulta para edição, atualização e exclusão** de produtos.
 
 **Aderência ao planejamento:** **≈98%** da Etapa 1 (era ~96% em 2026-11-28, ~75% em 2026-11-22 e ~71% em 2026-11-20); o único subitem parcial é o tratamento de `InputMismatchException` nas opções numéricas dos menus de terminal. A camada Web é uma evolução adicional desta etapa. Detalhamento em `CHECKLIST_ETAPA1_VALIDACAO.md`.
 
@@ -58,7 +58,7 @@ Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível
 | Entrada | `src/main/java/Main.java` | Monta repositório → serviço → menus → execução |
 | Web | `src/main/java/controller/ProdutoServlet.java` | `@WebServlet("/produtos")`: cadastro (`POST`), listagem (`GET`), edição (`GET ?acao=editar`) e atualização (`POST acao=atualizar`); erros de negócio reencaminhados ao JSP |
 | Web | `src/main/webapp/index.jsp` | Painel inicial com Bootstrap 5, categorias carregadas de `ProdutoCategoria`, dados do ambiente e card de **Produtos** que leva a `/produtos` |
-| Web | `src/main/webapp/produtos.jsp` | Formulário de cadastro + listagem com link de edição por produto |
+| Web | `src/main/webapp/produtos.jsp` | Formulário de cadastro + listagem com ações de edição e exclusão (exclusão via `POST` com confirmação) |
 | Web | `src/main/webapp/editar-produto.jsp` | Formulário de atualização preenchido com os dados do produto selecionado |
 | Build/Web | `pom.xml` + `src/main/webapp/WEB-INF/web.xml` | `packaging` `war`, `jakarta.servlet-api:6.0.0` (`provided`), `finalName` `miniloja` e profile `deploy-tomcat` para Tomcat 10 |
 
@@ -66,7 +66,7 @@ Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível
 
 - Tratar `InputMismatchException` em opções não numéricas dos menus (preço, categoria, UUID, ID inexistente e opção inválida já são tratados).
 - Decidir a listagem determinística (hoje `HashMap` não garante ordem) e alinhar a política de preço (`0` aceito no domínio, `> 0` no menu).
-- **Expor a exclusão de produtos na camada Web** (hoje disponível no serviço/repositório e no terminal) e evitar que a falha de atualização caia na listagem em vez de permanecer no formulário de edição.
+- Evitar que a falha de atualização caia na listagem em vez de permanecer no formulário de edição.
 - Adicionar testes automatizados (JUnit está previsto para a Etapa 9; até lá, os fluxos são validados manualmente).
 
 ## Evoluções e aprendizados — 2026-11-22
@@ -112,11 +112,11 @@ Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível
 
 - **Projeto Web habilitado:** `pom.xml` passou a `war`, com `jakarta.servlet-api:6.0.0` (`provided`), `finalName` `miniloja` e profile `deploy-tomcat`; `web.xml` em Jakarta EE 6.0.
 - **`index.jsp`:** painel inicial com Bootstrap 5, categorias lidas de `ProdutoCategoria`, dados do ambiente (servidor, versão do Java, contexto e data de renderização) e **card de Produtos com link para `/produtos`**, ligando o painel ao módulo JSP de produtos.
-- **`ProdutoServlet` (`@WebServlet("/produtos")`):** cadastro (`POST`), listagem (`GET`), edição (`GET ?acao=editar&id=...`, com validação de UUID e produto inexistente) e atualização (`POST acao=atualizar`); sucesso via `sendRedirect` (`?sucesso`) e erros de negócio reencaminhados ao JSP via atributo `erro`.
+- **`ProdutoServlet` (`@WebServlet("/produtos")`):** cadastro (`POST`), listagem (`GET`), edição (`GET ?acao=editar&id=...`, com validação de UUID e produto inexistente), atualização (`POST acao=atualizar`) e exclusão (`POST acao=excluir`); sucesso via `sendRedirect` (`?sucesso=cadastro|atualizacao|exclusao`) e erros de negócio reencaminhados ao JSP via atributo `erro`.
 - **`produtos.jsp` e `editar-produto.jsp`:** formulários e listagem usando apenas JSP (sem framework de view), consumindo os atributos definidos pelo servlet.
 - **Arquitetura:** o fluxo continua `presentation → application → domain → infra`; o servlet atua como entrada Web e reaproveita `ProdutoService`, sem duplicar regras de negócio.
 - **Inversão de dependência concluída:** `ProdutoService` depende apenas da interface `ProdutoRepository` (campo `private final` + `Objects.requireNonNull`), atendendo ao critério da Etapa 1.
-- **Aderência atualizada:** Etapa 1 passou de ~96% para **≈98%**; a Web é uma evolução adicional (cadastro, listagem e atualização funcionais; exclusão ainda não exposta na Web).
+- **Aderência atualizada:** Etapa 1 passou de ~96% para **≈98%**; a Web é uma evolução adicional com **cadastro, listagem, atualização e exclusão funcionais**.
 
 ### Aprendizados de hoje (paralelo PHP → Java)
 
@@ -158,7 +158,7 @@ Observações da camada Web:
 
 - o repositório é criado em `ProdutoServlet.init()` e permanece **em memória**: os dados são perdidos ao reiniciar/redeployar o Tomcat;
 - o `Map` do repositório **não é sincronizado**, portanto não há garantia de concorrência sob múltiplas requisições simultâneas;
-- a exclusão de produtos ainda **não** tem rota/fluxo na Web.
+- a exclusão usa `POST` (`acao=excluir`) com confirmação no navegador (`confirm`) antes de remover o produto.
 
 Roteiro de teste do fluxo de terminal (CRUD completo):
 
@@ -197,4 +197,4 @@ ELETRONICO
 - Etapa 1: `CHECKLIST_ETAPA1_VALIDACAO.md` (aderência, itens marcados, evidências de build/execução e melhorias priorizadas)
 - Planejamento completo: `Planejamento-MiniLoja-Java.md` (roadmap, registro de evolução e conceitos praticados)
 
-O checklist da Etapa 1 registra o que foi realizado, o que está parcial, as evidências de compilação/execução e as melhorias recomendadas para atingir o critério de conclusão: “o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”. O CRUD pelo terminal está pronto e a inversão de dependência do serviço foi concluída; a aderência em 2026-12-12 é de **≈98%**, restando apenas o tratamento de `InputMismatchException` nas opções numéricas. A camada Web (JSP + Servlets) é uma evolução adicional desta etapa, com cadastro, listagem, edição e atualização; a exclusão na Web ainda não foi exposta. O marco está no registro de evolução do planejamento.
+O checklist da Etapa 1 registra o que foi realizado, o que está parcial, as evidências de compilação/execução e as melhorias recomendadas para atingir o critério de conclusão: “o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”. O CRUD pelo terminal está pronto e a inversão de dependência do serviço foi concluída; a aderência em 2026-12-12 é de **≈98%**, restando apenas o tratamento de `InputMismatchException` nas opções numéricas. A camada Web (JSP + Servlets) é uma evolução adicional desta etapa, com cadastro, listagem, edição, atualização e exclusão; permanecem pendentes apenas refinamentos de erro/concorrência na Web. O marco está no registro de evolução do planejamento.
