@@ -1,7 +1,8 @@
 
 package controller;
 
-import application.ProdutoService;
+// Contexto: acompanha a mudança de pacote de ProdutoService (application.services) na nova estrutura MVC.
+import application.services.ProdutoService;
 import domain.entities.Produto;
 import domain.enums.ProdutoCategoria;
 import infra.repositories.ProdutoRepositoryInMemory;
@@ -15,7 +16,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
