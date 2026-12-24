@@ -16,18 +16,57 @@ public class Produto {
     private String descricao;
     private Integer quantidade;
 
-    public Produto(String nome, BigDecimal preco, ProdutoCategoria categoria, String descricao) {
-        // Correção: validações extraídas para serem reutilizadas também na atualização.
+    // Contexto: cadastro comum gera identidade nova e estoque inicial zerado, delegando ao construtor completo.
+    public Produto(
+            String nome,
+            BigDecimal preco,
+            ProdutoCategoria categoria,
+            String descricao
+    ) {
+        this(
+                UUID.randomUUID(),
+                nome,
+                preco,
+                categoria,
+                descricao,
+                0
+        );
+    }
+
+    // Contexto: construtor privado centraliza as validações e permite reconstituir um produto já existente
+    // (preservando id e quantidade) sem expor esses dados como parâmetros do cadastro público.
+    private Produto(
+            UUID id,
+            String nome,
+            BigDecimal preco,
+            ProdutoCategoria categoria,
+            String descricao,
+            Integer quantidade
+    ) {
         validarNome(nome);
         validarPreco(preco);
         validarCategoria(categoria);
         validarDescricao(descricao);
-        this.categoria = categoria;
-        this.descricao = descricao;
-        this.id = UUID.randomUUID();
+
+        this.id = Objects.requireNonNull(id);
         this.nome = nome.trim();
         this.preco = preco;
-        this.quantidade = 0;
+        this.categoria = categoria;
+        this.descricao = descricao;
+        this.quantidade = Objects.requireNonNull(quantidade);
+    }
+
+    // Contexto: ponto de entrada para reconstruir entidades a partir de persistência/serialização ou testes,
+    // reaplicando as mesmas regras de validação do cadastro e mantendo a identidade e o estoque informados.
+    public static Produto reconstituir(
+            UUID id,
+            String nome,
+            BigDecimal preco,
+            ProdutoCategoria categoria,
+            String descricao,
+            Integer quantidade
+    ) {
+        return new Produto(id, nome, preco, categoria, descricao, quantidade);
     }
 
     private void validarNome(String nome) {

@@ -1,11 +1,9 @@
-import application.ProdutoService;
-import domain.entities.Produto;
-import domain.enums.ProdutoCategoria;
+// Contexto: ProdutoService foi movido para `application.services`; imports não usados foram removidos.
+import application.services.ProdutoService;
 import infra.repositories.ProdutoRepositoryInMemory;
 import presentation.Menu;
 import presentation.ProdutoMenu;
 
-import java.math.BigDecimal;
 import java.util.Scanner;
 
 public class Main {

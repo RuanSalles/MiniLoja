@@ -1,12 +1,12 @@
 # CHECKLIST — Validação Etapa 1 (MiniLoja)
 
 **Fonte de referência:** `Planejamento-MiniLoja-Java.md` → “4. Roadmap por etapas → Etapa 1 — CRUD de produtos e repositório em memória”.  
-**Data da validação/atualização:** 2026-11-20; **última revisão:** 2026-12-12 (ambiente local).  
-**Branch observado:** `main` (git; PR #3 `feat/implementacao-jsp` já mesclado em `734f0b1`, com ajustes de JSP na working tree em 2026-12-12).  
-**Commits de origem da implementação:** `894f24f iniciada implementação`, `142adfd documentacao`, `bf76deb implementação JSP`.  
+**Data da validação/atualização:** 2026-11-20; **última revisão:** 2026-12-24 (ambiente local).  
+**Branch observado:** `feat/implementando-roteamento-mvc` (a partir de `main`; PR #3 `feat/implementacao-jsp` mesclado em `734f0b1`, PR #5 mesclado em `d4f6a06`; alterações de roteamento MVC/JSON na working tree em 2026-12-24).  
+**Commits de origem da implementação:** `894f24f iniciada implementação`, `142adfd documentacao`, `bf76deb implementação JSP`, `af64bce implementação do crud com servlet produtos`.  
 **Critério de conclusão do plano:** “o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”.  
-**Resultado da aderência:** **CONCLUÍDO NO CRITÉRIO DA ETAPA (≈98% no checklist detalhado)** — CRUD completo pelo terminal, validações reutilizadas no domínio, erros de negócio tratados e inversão de dependência concluída (`ProdutoService` agora depende apenas da interface `ProdutoRepository`). A camada **Web (JSP + Servlets)** foi adicionada como evolução da etapa e cobre **cadastro, listagem, consulta para edição, atualização e exclusão**. Resta apenas o tratamento de `InputMismatchException` nas opções numéricas dos menus (além dos testes automatizados previstos na Etapa 9).  
-**Checklist da etapa anterior:** `CHECKLIST_ETAPA0_VALIDACAO.md`.
+**Resultado da aderência (revisada em 2026-12-24):** **CONCLUÍDO NO CRITÉRIO DA ETAPA (≈98% no checklist detalhado, inalterado)** — CRUD completo pelo terminal, validações reutilizadas no domínio, erros de negócio tratados e inversão de dependência concluída (`ProdutoService` depende apenas da interface `ProdutoRepository`, agora em `application.services`). A camada **Web (JSP + Servlets)** cobre **cadastro, listagem, consulta para edição, atualização e exclusão**, e a evolução **MVC/JSON (`/app/*`)** adicionou Front Controller, Router, controller, DTO/mapper e primeiro teste JUnit 5. Resta como subitem parcial da Etapa 1 o tratamento de `InputMismatchException` nas opções numéricas dos menus; a Etapa 9 foi iniciada com JUnit no `pom.xml` (sem executor JUnit 5 configurado no Surefire).  
+**Checklist da etapa anterior:** `CHECKLIST_ETAPA0_VALIDACAO.md` (100%).
 
 ---
 
@@ -18,12 +18,13 @@
 - [x] `domain.exceptions.*` (`ProductDomainException`, `InvalidProductArgumentException`, `InvalidProductQuantityException`, `ProductValueArgumentException`, `ProductNotFoundException`)
 - [x] `infra.repositories.ProdutoRepository` — contrato (`ProdutoRepository.java:9`)
 - [x] `infra.repositories.ProdutoRepositoryInMemory` — implementação com `Map<UUID, Produto>` (`ProdutoRepositoryInMemory.java:8-9`)
-- [x] `application.ProdutoService` — serviço de aplicação desacoplado pela interface `ProdutoRepository` (`ProdutoService.java:13-21`)
+- [x] `application.services.ProdutoService` — serviço de aplicação desacoplado pela interface `ProdutoRepository` (`ProdutoService.java:17-28`), movido de `application` para `application.services` em 2026-12-24
 - [x] `presentation.Menu` — menu principal (`Menu.java:5`)
 - [x] `presentation.ProdutoMenu` — menu de produtos (`ProdutoMenu.java:13`)
-- [x] `Main` — composição das dependências na raiz (`Main.java:14-21`)
-- [x] `pom.xml` Java 21 (Maven), evoluído em 2026-12-12 na branch `feat/implementacao-jsp` para `<packaging>war</packaging>` com `jakarta.servlet-api:6.0.0` (`provided`) e profile `deploy-tomcat`
+- [x] `Main` — composição das dependências na raiz (`Main.java:10-20`), com imports atualizados e limpos em 2026-12-24
+- [x] `pom.xml` Java 21 (Maven), evoluído em 2026-12-12 na branch `feat/implementacao-jsp` para `<packaging>war</packaging>` com `jakarta.servlet-api:6.0.0` (`provided`) e profile `deploy-tomcat`; em 2026-12-24 acrescentou `jackson-databind:2.20.1`, `junit:4.13.2` e `junit-jupiter:5.12.2` (`test`)
 - [x] Camada Web concluída nesta evolução (2026-12-12): `web.xml` (Jakarta EE 6.0), `index.jsp` (Bootstrap 5.3.9 CDN + `ProdutoCategoria` + ambiente + **card de Produtos com link para `/produtos`**), `produtos.jsp`, `editar-produto.jsp` e `ProdutoServlet.java` (`@WebServlet("/produtos")`) com cadastro, listagem, edição, atualização e exclusão
+- [x] Evolução MVC/JSON (2026-12-24, `feat/implementando-roteamento-mvc`): `framework.core.FrontController` (`/app/*`), `Request`, `Response`, `framework.core.routing.*`, `controller.ProdutoController`, `application.dto.response.ProdutoResponse`, `application.mappers.ProdutoMapper` e `Produto.reconstituir(...)`; comentários de contexto acima das alterações em todos os arquivos Java afetados
 
 #### Cobertura funcional da camada Web (2026-12-12)
 - [x] **Navegação:** o card **Produtos** do `index.jsp` aponta para `<contexto>/produtos`; o brand/navbar das telas retorna para `<contexto>/`
@@ -35,6 +36,14 @@
 - [x] **Exclusão:** `POST /produtos` com `acao=excluir` → `ProdutoService.excluirProduto(...)` → `sendRedirect` para `/produtos?sucesso=exclusao`; botão "Excluir" no `produtos.jsp` com confirmação (`confirm`) e mensagem de sucesso
 - [~] **Falha de atualização:** o `catch` de `doPost` reexecuta `doGet` sem `acao` (nova listagem), retornando à listagem em vez de permanecer no formulário de edição
 
+#### Cobertura funcional do roteamento MVC/JSON (2026-12-24)
+- [x] **Front Controller:** `FrontController` (`@WebServlet("/app/*")`, `loadOnStartup = 1`) compõe `ProdutoRepositoryInMemory → ProdutoService → ProdutoMapper → ProdutoController` em `init()` e registra as rotas, substituindo o retorno `501`
+- [x] **Roteamento:** `Router.get/post/put/delete`, `Route`, `RouteMatch` e `RouteHandler` (`@FunctionalInterface`) casam método HTTP + segmentos de `pathInfo` e extraem `{id}`; `FrontController` injeta os parâmetros como atributos e devolve `404` quando não há casamento
+- [x] **Fachadas:** `Request` (`route`, `query`, `input`, `method`, `path`, `header`) e `Response` (`status`, `send`, `redirect`, `json(String)`, `json(Object)` com Jackson e constantes de status)
+- [x] **Endpoints:** `GET /app/produtos` (`200`, lista em JSON), `GET /app/produtos/{id}` (`200`/`400` UUID inválido/`404` não encontrado) e `POST /app/produtos` (`201`, usa `request.input("nome")`)
+- [x] **DTO/Mapper e domínio:** `ProdutoResponse` (record) + `ProdutoMapper` isolam a serialização da entidade; `Produto.reconstituir(...)` preserva `id`/`quantidade` e é coberto por `ProdutoTest`
+- [~] **Limitações da nova camada:** `store` usa preço/categoria/descrição fixos para teste de serialização; `Router` e `FrontController` mantêm `System.out.println` de diagnóstico; não há rotas PUT/DELETE nem tratamento centralizado de exceções; o repositório do `FrontController` é independente do `ProdutoServlet`
+
 ### Contrato e repositório (Etapa 1)
 - [x] Contrato `ProdutoRepository` com `salvar`, `buscarPorId`, `buscarTodos`, `atualizar`, `excluir` (`ProdutoRepository.java:10-14`)
 - [x] `salvar` implementado com `Map.put(...)` (`ProdutoRepositoryInMemory.java:11-14`)
@@ -42,10 +51,10 @@
 - [x] `listar todos` implementado como `buscarTodos()` devolvendo cópia (`new ArrayList<>(...)`) (`ProdutoRepositoryInMemory.java:21-24`)
 - [x] `atualizar` implementado no repositório, com verificação de existência (`ProdutoRepositoryInMemory.java:26-32`)
 - [x] `remover` implementado no repositório como `excluir(...)`, com verificação de existência (`ProdutoRepositoryInMemory.java:34-40`)
-- [x] Identificador `UUID` gerado na entidade e usado como chave do mapa (`Produto.java:27`, `Produto.java:77`)
+- [x] Identificador `UUID` gerado na entidade (delegação ao construtor privado em `Produto.java:20-34`, exposto por `getId()` em `:116`) e usado como chave do mapa; `reconstituir(...)` (`:61-66`) permite preservar id/quantidade
 
 ### Serviço e terminal (Etapa 1)
-- [x] `ProdutoService` criado com o CRUD completo: `cadastrarProduto(...)` (`:20-25`), `buscarProduto(UUID)` → `Optional<Produto>` (`:27-30`), `listarProdutos()` (`:39-41`), `atualizarProduto(...)` (`:32-37`) e `excluirProduto(UUID)` (`:43-46`)
+- [x] `ProdutoService` (em `application.services` desde 2026-12-24) com o CRUD completo: `cadastrarProduto(...)` (`:31-48`), `buscarProduto(UUID)` → `Optional<Produto>` (`:51-53`), `listarProdutos()` (`:56-58`), `atualizarProduto(...)` (`:61-85`) e `excluirProduto(UUID)` (`:88-96`)
 - [x] Menu principal com acesso ao módulo de produtos e opção `0 - Sair` explícita (`Menu.java:18-34`)
 - [x] Menu de produtos com as opções 1 a 5 exibidas e todas implementadas no `switch` (`ProdutoMenu.java:27-31`, `:38-62`)
 - [x] `break` nos cases do `switch` — eliminado o *fall-through*; opção `0` com `case` explícito para não cair no `default` (`ProdutoMenu.java:39-61`)
@@ -56,23 +65,25 @@
 - [x] Opção `5 - Excluir Produto` funcional: lê UUID, chama o serviço e trata ID inexistente (`ProdutoMenu.java:269-279`)
 - [x] Leitura de UUID reutilizada entre busca, atualização e exclusão (`lerId()`, `ProdutoMenu.java:153-164`)
 - [x] Cadastro, busca, listagem, atualização e exclusão verificados pelo terminal em 2026-11-28 (produto “Teclado”/“Mouse”, UUID, preço `100`/`50`, categoria `ELETRONICO`)
-- [ ] Nenhum teste automatizado (`src/test` inexistente) — previsto para a Etapa 9; validação atual é manual
+- [~] Primeiro teste automatizado adicionado em 2026-12-24 (`src/test/java/domain/entities/ProdutoTest.java`, JUnit 5: `reconstituir` preserva `id`/`quantidade`); o Surefire padrão do Maven ainda não executa JUnit 5 (`mvn test` reporta `Tests run: 0`), então a validação dos fluxos ainda é manual
 
 ### Validações e tratamento de erros
-- [x] Validações extraídas em `Produto` (`validarNome`, `validarPreco`, `validarCategoria`, `validarDescricao` — `:33-55`) e reutilizadas pelo construtor (`:19-31`) e por `atualizarDados` (`:105-115`), com `trim()` no nome
-- [x] Estoque não negativo protegido na entidade (`Produto.java:81-103`) — herdado da Etapa 0; `id` e `quantidade` preservados na atualização
+- [x] Validações extraídas em `Produto` (`validarNome`, `validarPreco`, `validarCategoria`, `validarDescricao` — `:72-94`) e reutilizadas pelo construtor privado (`:38-57`, também usado por `reconstituir` e pelo construtor público) e por `atualizarDados` (`:144-154`), com `trim()` no nome
+- [x] Estoque não negativo protegido na entidade (`Produto.java:120-142`) — herdado da Etapa 0; `id` e `quantidade` preservados na atualização e na reconstituição
 - [x] Nome, descrição, preço e categoria revalidados no cadastro **e** na atualização, com repetição da pergunta e mensagem amigável (`ProdutoMenu.java:68-151`, `:174-257`)
 - [x] `NumberFormatException` no preço tratada: linha vazia, texto não numérico e valores `<= 0` não encerram a aplicação (`ProdutoMenu.java:82-105`, `:191-214`)
 - [x] Categoria inválida (`IllegalArgumentException` de `Enum.valueOf`) tratada no menu (`ProdutoMenu.java:128-139`, `:237-248`)
 - [x] `UUID.fromString` protegido por laço de repetição em `lerId()`; IDs inválidos não geram stack trace (`ProdutoMenu.java:153-164`)
 - [x] ID inexistente tratado na busca com “Produto não encontrado.” via `Optional.ifPresentOrElse` (`ProdutoMenu.java:166-172`) e na atualização/exclusão por `catch (ProductNotFoundException)` (`ProdutoMenu.java:251-256`, `:273-278`)
-- [x] Exceção de domínio específica criada: `ProductNotFoundException extends ProductDomainException`, usada em `atualizar`/`excluir` do repositório (`ProdutoRepositoryInMemory.java:26-40`) e no serviço (`ProdutoService.java:34`, `:44`)
+- [x] Exceção de domínio específica criada: `ProductNotFoundException extends ProductDomainException`, usada em `atualizar`/`excluir` do repositório (`ProdutoRepositoryInMemory.java:26-40`) e no serviço (`ProdutoService.java:67`, `:94`)
 - [x] Opção `0` do menu de produtos sai sem exibir “Opção inválida”; opções desconhecidas exibem mensagem (`ProdutoMenu.java:56-61`)
 - [~] `InputMismatchException` em opções não numéricas de `Menu`/`ProdutoMenu` ainda não tratada (`Menu.java:21`, `ProdutoMenu.java:35`)
-- [x] `ProdutoService` passou a depender apenas da interface `ProdutoRepository`, com campo `private final` e `Objects.requireNonNull` no construtor (`ProdutoService.java:6`, `:14-21`, concluído em 2026-12-12)
+- [x] `ProdutoService` passou a depender apenas da interface `ProdutoRepository`, com campo `private final` e `Objects.requireNonNull` no construtor (`ProdutoService.java:20`, `:23-28`, concluído em 2026-12-12; pacote atualizado para `application.services` em 2026-12-24)
+- [x] Nova camada MVC/JSON trata UUID inválido (`400`) e produto inexistente (`404`) em `ProdutoController.show` (`:50-82`), sem duplicar validações do domínio
 
 ### Build/execução
 - [x] `mvn -q -DskipTests compile` executado na raiz com sucesso (exit 0) em 2026-11-20 e 2026-11-22; `mvn -q compile` em 2026-11-28; `mvn -q clean verify` com sucesso (exit 0) em 2026-12-12
+- [x] `mvn -q clean test` executado em 2026-12-24 com sucesso (exit 0), compilando os novos pacotes `framework.core`, `framework.core.routing`, `application.dto.response`, `application.mappers` e `ProdutoTest`; Surefire padrão reportou `Tests run: 0` (JUnit 5 ainda não executado)
 - [x] `mvn -q clean package -DskipTests` executado em 2026-12-12 com sucesso (exit 0), gerando `target/miniloja.war` (≈23 KB) contendo `index.jsp`, `produtos.jsp`, `editar-produto.jsp`, `WEB-INF/web.xml` e `WEB-INF/classes/controller/ProdutoServlet.class`
 - [x] Deploy Web (`mvn -q package -Pdeploy-tomcat` no `tomcat10.service` do WSL) validado em 2026-12-12 com `HTTP/1.1 200` em `http://localhost:8080/miniloja/` (`index.jsp` + `ProdutoCategoria`); os fluxos de `produtos.jsp`/`editar-produto.jsp` são servidos pelo `ProdutoServlet` (build do `war` validado em 2026-12-12)
 - [x] `java -cp target/classes Main` executado com sucesso em 2026-11-22 (cadastro + busca) e 2026-11-28 (CRUD completo e cenários de erro)
@@ -89,19 +100,19 @@
 | 2 | Criar implementação `ProdutoRepositoryInMemory` | [x] | `ProdutoRepositoryInMemory.java:8-40`, `Map<UUID, Produto>`. Aderente ao escopo “persistência inicial em memória”. |
 | 3 | Implementar salvar | [x] | `ProdutoRepositoryInMemory.java:11-14`. Aderente; usa o `UUID` da entidade como chave. |
 | 4 | Implementar buscar por ID | [x] | `ProdutoRepositoryInMemory.java:16-19`, retorno `Optional<Produto>`; exposto no serviço e no menu desde 2026-11-22. |
-| 5 | Implementar listar todos | [x] | `ProdutoRepositoryInMemory.java:21-24` e `ProdutoService.java:39-41`; menu imprime a lista em `ProdutoMenu.java:259-267`. Observação: `HashMap` não garante ordem. |
-| 6 | Implementar atualizar | [x] | Repositório (`:26-32`), serviço (`ProdutoService.java:32-37`) e menu (`ProdutoMenu.java:174-257`), com `Produto.atualizarDados` (`:105-115`). |
-| 7 | Implementar remover | [x] | `excluir` no repositório (`:34-40`), `excluirProduto(UUID)` no serviço (`:43-46`) e opção `5` no menu (`:269-279`). |
-| 8 | Criar `ProdutoService` | [x] | CRUD completo (`ProdutoService.java:23-49`) e dependência invertida para a interface `ProdutoRepository` (`:15-21`, com `private final` e `Objects.requireNonNull` em 2026-12-12). Critério “as regras não dependem da implementação em memória” atendido. |
-| 9 | Implementar validações de cadastro e atualização | [x] | Validadores privados em `Produto` (`:33-55`) reutilizados no construtor e em `atualizarDados`; revalidação no menu nos dois fluxos. |
+| 5 | Implementar listar todos | [x] | `ProdutoRepositoryInMemory.java:21-24` e `ProdutoService.java:56-58`; menu imprime a lista em `ProdutoMenu.java:259-267`; novo endpoint `GET /app/produtos` em `ProdutoController.index`. Observação: `HashMap` não garante ordem. |
+| 6 | Implementar atualizar | [x] | Repositório (`:26-32`), serviço (`ProdutoService.java:61-85`) e menu (`ProdutoMenu.java:174-257`), com `Produto.atualizarDados` (`:144-154`). |
+| 7 | Implementar remover | [x] | `excluir` no repositório (`:34-40`), `excluirProduto(UUID)` no serviço (`ProdutoService.java:88-96`) e opção `5` no menu (`:269-279`). |
+| 8 | Criar `ProdutoService` | [x] | CRUD completo (`ProdutoService.java:31-96`) e dependência invertida para a interface `ProdutoRepository` (`:20-28`, com `private final` e `Objects.requireNonNull` em 2026-12-12; pacote `application.services` desde 2026-12-24). Critério “as regras não dependem da implementação em memória” atendido. |
+| 9 | Implementar validações de cadastro e atualização | [x] | Validadores privados em `Produto` (`:72-94`) reutilizados no construtor e em `atualizarDados` (e em `reconstituir`); revalidação no menu nos dois fluxos. |
 | 10 | Criar menu de produtos | [x] | Opções `1` a `5` funcionais (`ProdutoMenu.java:38-55`, `:68-279`); opção `0` sai sem cair no `default`. |
-| 11 | Tratar identificadores inexistentes e entradas inválidas | [~] | Preço, categoria, UUID, ID inexistente e opção inválida tratados; falta `InputMismatchException` nas opções de menu. |
-| 12 | Testar manualmente todos os fluxos | [x] | Build OK em 2026-11-28 e `mvn clean verify` OK em 2026-12-12; CRUD completo, listagem vazia, ID inexistente, UUID inválido e opção `0` verificados. |
+| 11 | Tratar identificadores inexistentes e entradas inválidas | [~] | Preço, categoria, UUID, ID inexistente e opção inválida tratados (também `400`/`404` no `ProdutoController.show`); falta `InputMismatchException` nas opções de menu. |
+| 12 | Testar manualmente todos os fluxos | [x] | Build OK em 2026-11-28, `mvn clean verify` OK em 2026-12-12 e `mvn clean test` OK em 2026-12-24; CRUD completo, listagem vazia, ID inexistente, UUID inválido e opção `0` verificados; primeiro teste JUnit 5 escrito (sem execução pelo Surefire padrão). |
 
 **Critério de conclusão da Etapa 1:**
 - CRUD funciona pelo terminal: **SIM** — cadastrar, buscar, listar, atualizar e excluir operacionais em 2026-11-28.
 - Regras não dependem da implementação em memória: **SIM** — concluído em 2026-12-12; `ProdutoService` recebe e armazena apenas a interface `ProdutoRepository`.
-- Projeto compila e executa: **SIM** — `mvn compile` e simulação do CRUD OK em 2026-11-28; `mvn clean verify` e deploy no Tomcat 10 OK em 2026-12-12.
+- Projeto compila e executa: **SIM** — `mvn compile` e simulação do CRUD OK em 2026-11-28; `mvn clean verify` e deploy no Tomcat 10 OK em 2026-12-12; `mvn clean test` (compilação com os novos pacotes MVC/JSON) OK em 2026-12-24.
 
 ---
 
@@ -113,11 +124,11 @@
 | Serviços não dependem de `Scanner`/interface | [x] | `ProdutoService` não recebe `Scanner`. |
 | Menus coletam dados e chamam serviços | [x] | Cadastro, busca, listagem, atualização e exclusão chamam `ProdutoService`; a apresentação imprime os dados recebidos. |
 | Regras de negócio no domínio ou serviços | [x] | Validações comuns em `Produto`; “produto não encontrado” usa `ProductNotFoundException` no repositório e no serviço, com mensagens amigáveis no menu. |
-| Evitar classes/interfaces sem responsabilidade clara | [x] | Contrato, implementação, serviço, menus e `ProdutoServlet` (controller Web) têm papéis distintos; os JSPs cuidam apenas da view. |
-| Evitar dependências desnecessárias | [x] | `ProdutoService` depende apenas de `ProdutoRepository` desde 2026-12-12 (`Main` continua compondo `ProdutoRepositoryInMemory` na raiz; possui imports não utilizados: `Produto`, `ProdutoCategoria`, `BigDecimal`). |
-| Manter aplicação executável ao final da etapa | [x] | Compila e executa; os cinco fluxos do CRUD concluem com sucesso e o pacote WAR sobe no Tomcat 10 em 2026-12-12. |
+| Evitar classes/interfaces sem responsabilidade clara | [x] | Contrato, implementação, serviço, menus, `ProdutoServlet` (JSP), `FrontController`/`Router`/`Request`/`Response` (framework MVC) e `ProdutoController` (JSON) têm papéis distintos; DTO/mapper e JSPs cuidam apenas da saída. |
+| Evitar dependências desnecessárias | [x] | `ProdutoService` depende apenas de `ProdutoRepository` desde 2026-12-12 (`Main` compõe `ProdutoRepositoryInMemory` na raiz; imports não usados removidos em 2026-12-24). `ProdutoController` depende de `ProdutoService` + `ProdutoMapper` + fachadas `Request`/`Response`, sem conhecer `HttpServletRequest`. |
+| Manter aplicação executável ao final da etapa | [x] | Compila e executa; os cinco fluxos do CRUD concluem com sucesso, o pacote WAR sobe no Tomcat 10 em 2026-12-12 e `mvn clean test` compila os novos pacotes em 2026-12-24. |
 
-**Aderência arquitetural geral:** **atendida.** O fluxo presentation → application → domain → infra está completo para o CRUD, com validações centralizadas no domínio, tratamento de erro na apresentação e inversão de dependência concluída (`ProdutoService` → `ProdutoRepository`), atendendo integralmente ao critério da Etapa 1.
+**Aderência arquitetural geral:** **atendida.** O fluxo presentation → application → domain → infra está completo para o CRUD e para a nova via MVC/JSON (`FrontController`/`Router` → `controller` → `application` → `domain` → `infra`), com validações centralizadas no domínio, tratamento de erro na apresentação e inversão de dependência concluída (`ProdutoService` → `ProdutoRepository`), atendendo integralmente ao critério da Etapa 1.
 
 **Observação de nomenclatura (decidida em 2026-11-28):** manter `infra/repositories`, pacote já adotado pelo código; o planejamento foi ajustado para refletir essa decisão. Não há ganho em renomear pacotes agora.
 
@@ -145,9 +156,10 @@
 **Total em 2026-11-20:** 8,5 / 12 = ~71%.  
 **Total em 2026-11-22:** 9,0 / 12 = ~75%.  
 **Total em 2026-11-28:** 11,5 / 12 = ≈96% (Etapa 1).  
-**Total em 2026-12-12:** 11,75 / 12 = **≈98%** (Etapa 1 — **critério de conclusão integralmente atendido**).
+**Total em 2026-12-12:** 11,75 / 12 = **≈98%** (Etapa 1 — **critério de conclusão integralmente atendido**).  
+**Total revisado em 2026-12-24:** 11,75 / 12 = **≈98%** (sem alteração do percentual; a evolução MVC/JSON e o primeiro teste JUnit não alteram os 12 itens do escopo original da Etapa 1).
 
-**Leitura:** com a inversão de dependência em `ProdutoService` (`ProdutoRepository`), o critério da Etapa 1 (“o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”) foi **100% atendido**. O único subitem parcial restante é o tratamento de `InputMismatchException` nas opções numéricas de menu (`Menu.java:21`, `ProdutoMenu.java:35`).
+**Leitura:** com a inversão de dependência em `ProdutoService` (`ProdutoRepository`), o critério da Etapa 1 (“o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”) foi **100% atendido**. O único subitem parcial restante é o tratamento de `InputMismatchException` nas opções numéricas de menu (`Menu.java:21`, `ProdutoMenu.java:35`). A aderência da Etapa 0 segue **100%** (`CHECKLIST_ETAPA0_VALIDACAO.md`, com `Produto.reconstituir(...)` preservando as validações e a identidade).
 
 ---
 
@@ -164,6 +176,11 @@
 - **`ProdutoServlet` completo** (`@WebServlet("/produtos")`): cadastro, listagem, consulta para edição (com validação de UUID e produto inexistente), atualização e exclusão; sucesso via `?sucesso=cadastro|atualizacao|exclusao` e erros de negócio reencaminhados aos JSPs.
 - **`produtos.jsp`** (formulário de cadastro + listagem com link de edição) e **`editar-produto.jsp`** (formulário de atualização preenchido) consumindo os atributos do servlet.
 - **Pendências da Web:** manter o formulário de edição em caso de erro de atualização e rever a concorrência/estado em memória do repositório criado em `init()`.
+
+### Evolução adicional consolidada em 2026-12-24 (`feat/implementando-roteamento-mvc`)
+- **Concluído — roteamento MVC/JSON:** `FrontController` (`/app/*`), `Router`/`Route`/`RouteMatch`/`RouteHandler`, `Request`/`Response`, `ProdutoController`, `ProdutoResponse` (record) e `ProdutoMapper`, com `jackson-databind:2.20.1` no `pom.xml` e comentários de contexto acima das alterações nos arquivos Java.
+- **Concluído — alinhamento de pacotes e domínio:** `ProdutoService` → `application.services`, `ProdutoMapper` → `application.mappers`, imports atualizados em `Main`/`ProdutoServlet`/`ProdutoMenu` e `Produto.reconstituir(...)` testado em `ProdutoTest` (JUnit 5).
+- **Pendências da nova camada:** configurar Surefire para executar JUnit 5 (`mvn test` hoje reporta `Tests run: 0`), defender o corpo completo de `store` (preço/categoria/descrição ainda fixos), remover logs de `Router`/`FrontController`, implementar rotas de atualização/exclusão, tratar exceções de domínio de forma centralizada e decidir se `/app/*` e `/produtos` devem compartilhar repositório.
 
 ### Concluído em 2026-11-22 (itens antes priorizados)
 - Busca por ID de ponta a ponta: serviço devolve `Optional`, menu desembrulha e imprime o produto.
@@ -195,6 +212,7 @@ cd /home/sales/vhost/MiniLoja
 
 mvn -q compile                      # exit 0 (executado em 2026-11-28)
 mvn -q -DskipTests compile          # exit 0 (executado em 2026-11-20 e 2026-11-22)
+mvn -q clean test                   # exit 0 (executado em 2026-12-24; Tests run: 0 — Surefire padrão não executa JUnit 5)
 java -cp target/classes Main        # CRUD completo OK (exit 0 em 2026-11-28)
 git status --short
 ```

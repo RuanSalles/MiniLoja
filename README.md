@@ -1,6 +1,6 @@
 # Mini Loja
 
-Projeto de uma **Mini Loja** construída em **Java puro**, iniciada como aplicação de **terminal (CLI)** com **menu interativo** e agora também exposta na **Web com JSP + Servlets (Jakarta EE)** rodando no **Tomcat 10**, evoluindo aos poucos para consolidar fundamentos da linguagem e boas práticas.
+Projeto de uma **Mini Loja** construída em **Java puro**, iniciada como aplicação de **terminal (CLI)** com **menu interativo**, evoluída para **Web com JSP + Servlets (Jakarta EE)** no **Tomcat 10** e, na branch `feat/implementando-roteamento-mvc`, para um **roteamento MVC próprio com respostas JSON (`/app/*`)**. As três frentes coexistem e reutilizam o mesmo domínio e serviço de aplicação.
 
 ## Intuito do projeto
 
@@ -15,9 +15,10 @@ Iniciado no terminal e evoluído para Web com JSP + Servlets, com foco em aprend
 ## Stack e restrições (resumo)
 
 - **Java puro**, sem Spring/Hibernate/Lombok/frameworks no início
-- **Terminal/CLI** com menus + **camada Web** com **JSP + Servlets** (`jakarta.servlet`)
+- **Terminal/CLI** com menus + **camada Web** com **JSP + Servlets** (`jakarta.servlet`) + **Front Controller/Router próprio** com JSON
 - **Java 21** e **Maven** (`packaging` `war` para a Web)
 - **Tomcat 10** (Jakarta EE 6.0) para executar a aplicação Web
+- **Jackson (`jackson-databind`)** para serialização JSON e **JUnit 5** para testes automatizados
 - Valores monetários com `BigDecimal` e identificadores com `UUID`
 - Evolução incremental conforme planejamento do repositório
 
@@ -34,40 +35,48 @@ Por decisão técnica e aderência às orientações do planejamento, **classes 
 - Também trabalhei a ideia de **normalizar entrada**: ao receber texto, aplicar **`trim()`** e rejeitar conteúdo em branco (ex.: nome vazio após remover espaços), em vez de confiar em checagens frouxas.
 - Em conjunto com validações de domínio (tamanho/regra de negócio), isso aproxima o hábito de “garantir estado válido no momento da criação/entrada”, fazendo um paralelo direto com as guard clauses que já uso em PHP, mas agora com APIs e semântica do Java (`null` explícito, exceções de domínio, tipos).
 
-## Estado atual — Etapa 1 concluída no critério + evolução Web (JSP)
+## Estado atual — Etapa 1 concluída no critério + Web (JSP) + roteamento MVC/JSON
 
-A Etapa 1 do planejamento (CRUD de produtos com repositório em memória) está **concluída no critério**: **cadastro, consulta por ID, listagem, atualização e exclusão funcionam pelo terminal**, a estrutura em camadas está montada e `ProdutoService` já depende apenas da interface `ProdutoRepository` (inversão de dependência concluída em 2026-12-12).
+A Etapa 1 do planejamento (CRUD de produtos com repositório em memória) está **concluída no critério**: **cadastro, consulta por ID, listagem, atualização e exclusão funcionam pelo terminal**, a estrutura em camadas está montada e `ProdutoService` (agora em `application.services`, alinhado ao planejamento) depende apenas da interface `ProdutoRepository` (inversão de dependência concluída em 2026-12-12).
 
-Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível em `http://localhost:8080/miniloja/`. A Web hoje cobre **cadastro, listagem, consulta para edição, atualização e exclusão** de produtos.
+Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível em `http://localhost:8080/miniloja/`, cobrindo **cadastro, listagem, consulta para edição, atualização e exclusão** de produtos. Em 2026-12-24, na branch `feat/implementando-roteamento-mvc`, foi acrescentado um **Front Controller + Router** sob `/app/*`, com **controller, DTO, mapper e serialização JSON**, mantendo o fluxo `controller → application → domain → infra` sem duplicar regras de negócio.
 
-**Aderência ao planejamento:** **≈98%** da Etapa 1 (era ~96% em 2026-11-28, ~75% em 2026-11-22 e ~71% em 2026-11-20); o único subitem parcial é o tratamento de `InputMismatchException` nas opções numéricas dos menus de terminal. A camada Web é uma evolução adicional desta etapa. Detalhamento em `CHECKLIST_ETAPA1_VALIDACAO.md`.
+**Aderência ao planejamento:** Etapa 0 **100%**; Etapa 1 **≈98%** (era ~96% em 2026-11-28, ~75% em 2026-11-22 e ~71% em 2026-11-20); o único subitem parcial da Etapa 1 é o tratamento de `InputMismatchException` nas opções numéricas dos menus de terminal. A Web JSP e o roteamento MVC/JSON são evoluções adicionais; a Etapa 9 teve início com a inclusão de JUnit e do primeiro teste de domínio (ainda sem executor configurado no `mvn test`). Detalhamento em `CHECKLIST_ETAPA1_VALIDACAO.md` e `Planejamento-MiniLoja-Java.md`.
 
 ### O que já foi implementado
 
 | Camada | Arquivo | Situação |
 |---|---|---|
-| Domínio | `src/main/java/domain/entities/Produto.java` | Entidade concreta, `UUID`, `BigDecimal`, validações reutilizadas e `atualizarDados(...)` (preserva `id`/`quantidade`) |
+| Domínio | `src/main/java/domain/entities/Produto.java` | Entidade concreta, `UUID`, `BigDecimal`, validações reutilizadas, `atualizarDados(...)` (preserva `id`/`quantidade`) e `reconstituir(...)` (recria entidade preservando identidade/estoque) |
 | Domínio | `src/main/java/domain/enums/ProdutoCategoria.java` | `enum` com `ELETRONICO`, `FERRAMENTA`, `VESTUARIO` |
 | Domínio | `src/main/java/domain/exceptions/` | Exceções de domínio para argumentos, quantidade, valor e produto não encontrado |
 | Infraestrutura | `src/main/java/infra/repositories/ProdutoRepository.java` | Contrato com `salvar`, `buscarPorId`, `buscarTodos`, `atualizar`, `excluir` |
 | Infraestrutura | `src/main/java/infra/repositories/ProdutoRepositoryInMemory.java` | Implementação com `Map<UUID, Produto>`: salvar, buscar, listar, atualizar e excluir |
-| Aplicação | `src/main/java/application/ProdutoService.java` | CRUD completo: `cadastrarProduto`, `buscarProduto` (`Optional`), `listarProdutos`, `atualizarProduto` e `excluirProduto` |
+| Aplicação | `src/main/java/application/services/ProdutoService.java` | CRUD completo: `cadastrarProduto`, `buscarProduto` (`Optional`), `listarProdutos`, `atualizarProduto` e `excluirProduto`; movido de `application` para `application.services` |
+| Aplicação | `src/main/java/application/dto/response/ProdutoResponse.java` | `record` DTO de saída para serialização JSON sem expor a entidade |
+| Aplicação | `src/main/java/application/mappers/ProdutoMapper.java` | Converte `Produto` em `ProdutoResponse` (movido de `application.dto.mappers`) |
 | Apresentação | `src/main/java/presentation/Menu.java` | Menu principal com `1 - Produtos` e `0 - Sair`; `break` no `switch` |
 | Apresentação | `src/main/java/presentation/ProdutoMenu.java` | Opções `1` a `5` funcionais; `lerId()` reutilizada; erros de cadastro, atualização, exclusão e opção inválida tratados |
 | Domínio | `src/main/java/domain/exceptions/ProductNotFoundException.java` | Exceção de domínio usada no repositório e no serviço, capturada no menu |
 | Entrada | `src/main/java/Main.java` | Monta repositório → serviço → menus → execução |
-| Web | `src/main/java/controller/ProdutoServlet.java` | `@WebServlet("/produtos")`: cadastro (`POST`), listagem (`GET`), edição (`GET ?acao=editar`) e atualização (`POST acao=atualizar`); erros de negócio reencaminhados ao JSP |
-| Web | `src/main/webapp/index.jsp` | Painel inicial com Bootstrap 5, categorias carregadas de `ProdutoCategoria`, dados do ambiente e card de **Produtos** que leva a `/produtos` |
-| Web | `src/main/webapp/produtos.jsp` | Formulário de cadastro + listagem com ações de edição e exclusão (exclusão via `POST` com confirmação) |
-| Web | `src/main/webapp/editar-produto.jsp` | Formulário de atualização preenchido com os dados do produto selecionado |
-| Build/Web | `pom.xml` + `src/main/webapp/WEB-INF/web.xml` | `packaging` `war`, `jakarta.servlet-api:6.0.0` (`provided`), `finalName` `miniloja` e profile `deploy-tomcat` para Tomcat 10 |
+| Web (JSP) | `src/main/java/controller/ProdutoServlet.java` | `@WebServlet("/produtos")`: cadastro (`POST`), listagem (`GET`), edição (`GET ?acao=editar`), atualização (`POST acao=atualizar`) e exclusão; erros de negócio reencaminhados ao JSP |
+| Web (JSP) | `src/main/webapp/index.jsp` | Painel inicial com Bootstrap 5, categorias carregadas de `ProdutoCategoria`, dados do ambiente e card de **Produtos** que leva a `/produtos` |
+| Web (JSP) | `src/main/webapp/produtos.jsp` | Formulário de cadastro + listagem com ações de edição e exclusão (exclusão via `POST` com confirmação) |
+| Web (JSP) | `src/main/webapp/editar-produto.jsp` | Formulário de atualização preenchido com os dados do produto selecionado |
+| MVC/JSON | `src/main/java/framework/core/FrontController.java` | `@WebServlet("/app/*")`: compõe dependências em `init()`, registra rotas e despacha para o handler; `404` quando não há casamento |
+| MVC/JSON | `src/main/java/framework/core/Request.java`, `Response.java` | Fachadas sobre servlet: parâmetros de rota/query/input e resposta `json(...)` via Jackson + constantes de status HTTP |
+| MVC/JSON | `src/main/java/framework/core/routing/` | `Router`, `Route`, `RouteMatch`, `RouteHandler`: registro por verbo HTTP, casamento por segmentos e captura de `{parâmetros}` |
+| MVC/JSON | `src/main/java/controller/ProdutoController.java` | `index` (`GET`), `show` (`GET /{id}`) e `store` (`POST`) retornando JSON com DTO/status adequados |
+| Testes | `src/test/java/domain/entities/ProdutoTest.java` | Teste JUnit 5 de `Produto.reconstituir(...)` preservando `id`/`quantidade` (execução via `mvn test` ainda depende de configurar o Surefire para JUnit 5) |
+| Build/Web | `pom.xml` + `src/main/webapp/WEB-INF/web.xml` | `packaging` `war`, `jakarta.servlet-api:6.0.0` (`provided`), `jackson-databind:2.20.1`, `junit`/`junit-jupiter` (`test`), `finalName` `miniloja` e profile `deploy-tomcat` para Tomcat 10 |
 
 ### O que ainda falta para concluir a Etapa 1
 
 - Tratar `InputMismatchException` em opções não numéricas dos menus (preço, categoria, UUID, ID inexistente e opção inválida já são tratados).
 - Decidir a listagem determinística (hoje `HashMap` não garante ordem) e alinhar a política de preço (`0` aceito no domínio, `> 0` no menu).
 - Evitar que a falha de atualização caia na listagem em vez de permanecer no formulário de edição.
-- Adicionar testes automatizados (JUnit está previsto para a Etapa 9; até lá, os fluxos são validados manualmente).
+- Concluir a aderência total da Etapa 1 (tratar `InputMismatchException` nas opções não numéricas dos menus).
+- Na evolução MVC/JSON: remover valores fixos de `store`, logs de diagnóstico no `Router`/`FrontController` e adicionar handlers de atualização/exclusão; configurar o Surefire para executar os testes JUnit 5 no `mvn test`.
 
 ## Evoluções e aprendizados — 2026-11-22
 
@@ -126,6 +135,35 @@ Em 2026-12-12 o projeto ganhou uma **camada Web com JSP + Servlets**, acessível
 - **Estado em memória no servlet:** o repositório criado em `init()` é compartilhado entre requisições e perdido no redeploy; por isso a persistência/thread-safety continuam pendentes para etapas futuras.
 - **Build `war`:** diferente do `java -cp target/classes Main`, a execução Web exige empacotar o `war` no `webapps` do Tomcat; o profile `deploy-tomcat` automatiza essa cópia.
 
+## Evoluções e aprendizados — 2026-12-24 (roteamento MVC + API JSON)
+
+Branch: `feat/implementando-roteamento-mvc`. Comentários de contexto foram colocados acima de cada bloco alterado/adicionado nos arquivos Java, documentando a motivação das mudanças.
+
+### Evoluções de hoje
+
+- **Novo ponto de entrada Web:** `FrontController` (`@WebServlet("/app/*")`, `loadOnStartup = 1`) substitui o placeholder que devolvia `501`, compondo no `init()` a cadeia `ProdutoRepositoryInMemory → ProdutoService → ProdutoMapper → ProdutoController` e registrando as rotas; as telas JSP em `/produtos` continuam funcionando.
+- **Roteador próprio:** `Router` + `Route` + `RouteMatch` + `RouteHandler` (`@FunctionalInterface`) registram rotas por verbo HTTP (`get`, `post`, `put`, `delete`), casam método e segmentos do `pathInfo` e extraem parâmetros `{id}`, injetados como atributos da requisição pelo `FrontController`. Sem casamento, responde `404`.
+- **Fachadas de requisição/resposta:** `Request` expõe `route`, `query`, `input`, `method`, `path` e `header`; `Response` expõe `status`, `send`, `redirect` e `json(...)` com `ObjectMapper` (Jackson) e constantes de status HTTP.
+- **Controller + DTO + Mapper:** `ProdutoController` (`index`, `show`, `store`) devolve JSON de `ProdutoResponse` (record) via `ProdutoMapper`, sem anotações de serialização na entidade de domínio.
+- **Reorganização de pacotes e domínio:** `ProdutoService` passou de `application` para `application.services` e `ProdutoMapper` de `application.dto.mappers` para `application.mappers` (alinhados ao planejamento; imports atualizados em `Main`, `ProdutoServlet` e `ProdutoMenu`, com limpeza de imports não usados). `Produto` ganhou construtor privado completo e `reconstituir(...)`, preservando `id` e `quantidade` ao reconstruir entidades existentes.
+- **Dependências e teste inicial:** `pom.xml` adicionou `jackson-databind:2.20.1`, `junit:4.13.2` e `junit-jupiter:5.12.2` (`test`); `ProdutoTest` valida `reconstituir`. Aderências anteriores revisadas: Etapa 0 permanece **100%**, Etapa 1 **≈98%** e a Etapa 9 iniciou (JUnit adicionado, sem executor JUnit 5 configurado no Surefire ainda).
+
+### Endpoints da camada MVC/JSON
+
+| Método e caminho | Comportamento |
+|---|---|
+| `GET /miniloja/app/produtos` | `200` com a lista de `ProdutoResponse` em JSON |
+| `GET /miniloja/app/produtos/{id}` | `200` com o produto; `400` para UUID inválido; `404` se não encontrado |
+| `POST /miniloja/app/produtos` | `201` com o produto criado (lê `nome` de `request.input("nome")`; preço/categoria/descrição ainda fixos para teste de serialização) |
+
+### Aprendizados de hoje (paralelo PHP → Java)
+
+- **Front Controller ≈ roteador único do PHP:** em vez de um arquivo por rota (ou vários `@WebServlet`), um servlet central recebe `/app/*`, consulta uma tabela de rotas e delega ao handler; o `RouteHandler` funcional equivale a passar um callable/closure como ação do controller.
+- **Method reference como callback:** `produtoController::index` satisfaz a interface funcional `RouteHandler`, mantendo o roteador desacoplado dos controllers concretos — semelhante a registrar `[$controller, 'index']` em PHP.
+- **Parâmetros de rota viram atributos:** o `Router` devolve `RouteMatch` com `{id}` → valor, e o `FrontController` injeta isso na requisição; assim o controller lê `request.route("id")` sem parsear a URL manualmente.
+- **DTO + Mapper antes de serializar:** expor `Produto` diretamente acopla a API ao domínio; um `record` `ProdutoResponse` + `ProdutoMapper` deixam explícitos os campos que saem no JSON (equivalente a um Resource/Transformer no PHP).
+- **JUnit no `pom.xml` não basta:** com o Surefire padrão do Maven, `mvn test` reporta `Tests run: 0` para testes JUnit 5; é necessário configurar o plugin (ou usar JUnit Vintage) para que os testes sejam de fato executados.
+
 ## Como executar
 
 ### Terminal (CLI)
@@ -152,13 +190,16 @@ Acesse `http://localhost:8080/miniloja/`:
 
 - `/` → `index.jsp` (painel inicial com categorias do domínio e dados do ambiente);
 - `/produtos` → `produtos.jsp` (formulário de cadastro + listagem, com link de edição);
-- `/produtos?acao=editar&id=<UUID>` → `editar-produto.jsp` (formulário de atualização).
+- `/produtos?acao=editar&id=<UUID>` → `editar-produto.jsp` (formulário de atualização);
+- `/app/produtos`, `/app/produtos/{id}` e `POST /app/produtos` → endpoints JSON do `FrontController` + `ProdutoController`.
 
 Observações da camada Web:
 
 - o repositório é criado em `ProdutoServlet.init()` e permanece **em memória**: os dados são perdidos ao reiniciar/redeployar o Tomcat;
 - o `Map` do repositório **não é sincronizado**, portanto não há garantia de concorrência sob múltiplas requisições simultâneas;
-- a exclusão usa `POST` (`acao=excluir`) com confirmação no navegador (`confirm`) antes de remover o produto.
+- a exclusão usa `POST` (`acao=excluir`) com confirmação no navegador (`confirm`) antes de remover o produto;
+- o `FrontController` e o `ProdutoServlet` criam cada um sua própria instância de `ProdutoRepositoryInMemory` em `init()`, portanto as listas `/produtos` e `/app/produtos` não compartilham estado;
+- `mvn test` compila os testes, mas o Surefire padrão ainda não executa JUnit 5 (`Tests run: 0`) — configurar o plugin na Etapa 9.
 
 Roteiro de teste do fluxo de terminal (CRUD completo):
 
@@ -197,4 +238,4 @@ ELETRONICO
 - Etapa 1: `CHECKLIST_ETAPA1_VALIDACAO.md` (aderência, itens marcados, evidências de build/execução e melhorias priorizadas)
 - Planejamento completo: `Planejamento-MiniLoja-Java.md` (roadmap, registro de evolução e conceitos praticados)
 
-O checklist da Etapa 1 registra o que foi realizado, o que está parcial, as evidências de compilação/execução e as melhorias recomendadas para atingir o critério de conclusão: “o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”. O CRUD pelo terminal está pronto e a inversão de dependência do serviço foi concluída; a aderência em 2026-12-12 é de **≈98%**, restando apenas o tratamento de `InputMismatchException` nas opções numéricas. A camada Web (JSP + Servlets) é uma evolução adicional desta etapa, com cadastro, listagem, edição, atualização e exclusão; permanecem pendentes apenas refinamentos de erro/concorrência na Web. O marco está no registro de evolução do planejamento.
+O checklist da Etapa 1 registra o que foi realizado, o que está parcial, as evidências de compilação/execução e as melhorias recomendadas para atingir o critério de conclusão: “o CRUD funciona pelo terminal e as regras não dependem da implementação em memória”. O CRUD pelo terminal está pronto e a inversão de dependência do serviço foi concluída; a aderência revisada em 2026-12-24 permanece **≈98%**, restando apenas o tratamento de `InputMismatchException` nas opções numéricas. A camada Web (JSP + Servlets) e o roteamento MVC/JSON (`/app/*`) são evoluções adicionais, com cadastro, listagem, edição, atualização e exclusão; permanecem pendentes refinamentos de erro/concorrência na Web e a configuração do executor JUnit 5. Os marcos estão no registro de evolução do planejamento e na seção “Evoluções e aprendizados — 2026-12-24” deste README.

@@ -1,6 +1,7 @@
 package presentation;
 
-import application.ProdutoService;
+// Contexto: acompanha a mudança de pacote de ProdutoService (application.services) na nova estrutura MVC.
+import application.services.ProdutoService;
 import domain.entities.Produto;
 import domain.enums.ProdutoCategoria;
 import domain.exceptions.ProductNotFoundException;

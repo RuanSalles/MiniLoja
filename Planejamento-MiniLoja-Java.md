@@ -33,8 +33,9 @@ vendas e emitir recibos.
     arquivos e banco relacional (memória concluída; arquivos/JDBC
     previstos nas Etapas 7 e 8).
 -   [~] Desenvolver testes automatizados e código de fácil manutenção
-    (fluxos validados manualmente em 2026-11-28; JUnit previsto na
-    Etapa 9).
+    (fluxos validados manualmente em 2026-11-28; JUnit adicionado em
+    2026-12-24 com o primeiro teste de domínio, ainda sem executor
+    JUnit 5 configurado no Surefire).
 
 ### Restrições iniciais
 
@@ -162,12 +163,29 @@ src/main/java/
 │   ├── CarrinhoMenu.java
 │   └── VendaMenu.java
 ├── application/
+│   ├── dto/response/
+│   │   └── ProdutoResponse.java
+│   ├── mappers/
+│   │   └── ProdutoMapper.java
 │   └── services/
 │       ├── ProdutoService.java
 │       ├── EstoqueService.java
 │       ├── CarrinhoService.java
 │       ├── DescontoService.java
 │       └── VendaService.java
+├── controller/
+│   ├── ProdutoController.java
+│   └── ProdutoServlet.java
+├── framework/
+│   └── core/
+│       ├── FrontController.java
+│       ├── Request.java
+│       ├── Response.java
+│       └── routing/
+│           ├── Route.java
+│           ├── RouteHandler.java
+│           ├── RouteMatch.java
+│           └── Router.java
 ├── domain/
 │   ├── entities/
 │   ├── enums/
@@ -176,11 +194,17 @@ src/main/java/
 └── infra/
     ├── repositories/
     └── documents/
-```
+``` text
 
 > Decisão de nomenclatura (2026-11-28): manter `infra` (pacote já usado
 > pelo código) em vez de `infrastructure`; não há ganho em renomear
 > pacotes neste momento.
+
+> Evolução (2026-12-24): `ProdutoService` foi movido de `application` para
+> `application.services` e `ProdutoMapper` para `application.mappers`,
+> alinhando o código a esta organização; `controller` e `framework.core`
+> foram adicionados pelo roteamento MVC/JSON (`/app/*`), convivendo com
+> `ProdutoServlet` e os JSPs.
 
 ### Responsabilidades
 
@@ -192,7 +216,17 @@ src/main/java/
                                       terminal.
 
   `application`                       Orquestração dos casos de uso e
-                                      coordenação dos serviços.
+                                      coordenação dos serviços; DTOs e
+                                      mappers de saída (2026-12-24).
+
+  `controller`                        Controllers Web: `ProdutoServlet`
+                                      (JSP) e `ProdutoController` (JSON
+                                      via framework, 2026-12-24).
+
+  `framework.core`                    Infraestrutura do MVC próprio:
+                                      `FrontController`, `Request`,
+                                      `Response` e `routing.*`
+                                      (2026-12-24).
 
   `domain`                            Entidades, regras de negócio,
                                       enums, contratos e exceções de
@@ -220,7 +254,8 @@ src/main/java/
     recebe apenas a interface `ProdutoRepository` desde 2026-12-12
     (inversão de dependência concluída).
 -   [x] Manter a aplicação executável ao final de cada etapa (build e
-    execução verificados em 2026-11-28).
+    execução verificados em 2026-11-28 e revalidados em 2026-12-24 com
+    `mvn clean test`, incluindo os novos pacotes MVC/JSON).
 
 ------------------------------------------------------------------------
 
@@ -275,13 +310,17 @@ camada de domínio e armazenamento.
 **Conceitos Java:** interfaces, `List`, `Map`, `HashMap`, `Optional`,
 generics, exceções e separação de responsabilidades.
 
-**Aderência registrada em 2026-12-12:** **≈98%** da Etapa 1 (era ≈96% em
-2026-11-28, ≈75% em 2026-11-22 e ≈71% em 2026-11-20). CRUD completo pelo
-terminal, com validações reutilizadas no domínio, tratamento de erros no
-menu e **inversão de dependência concluída** (`ProdutoService` →
-`ProdutoRepository`), atendendo ao critério da etapa. O único subitem
-parcial é o tratamento de `InputMismatchException` nas opções numéricas
-dos menus. Veja evidências e cálculo em `CHECKLIST_ETAPA1_VALIDACAO.md`.
+**Aderência registrada em 2026-12-12 e revisada em 2026-12-24:** **≈98%**
+da Etapa 1 (era ≈96% em 2026-11-28, ≈75% em 2026-11-22 e ≈71% em
+2026-11-20). CRUD completo pelo terminal, com validações reutilizadas no
+domínio, tratamento de erros no menu e **inversão de dependência
+concluída** (`ProdutoService` → `ProdutoRepository`), atendendo ao
+critério da etapa. O único subitem parcial é o tratamento de
+`InputMismatchException` nas opções numéricas dos menus. Em 2026-12-24,
+`ProdutoService` passou a `application.services` (alinhado à seção 3),
+`Produto` ganhou `reconstituir(...)` e foi adicionado o primeiro teste
+automatizado; a aderência percentual mantém-se em ≈98% pelo item pendente
+do menu. Veja evidências e cálculo em `CHECKLIST_ETAPA1_VALIDACAO.md`.
 
 **Critério de conclusão:** o CRUD funciona pelo terminal e as regras não
 dependem da implementação em memória.
@@ -311,6 +350,35 @@ Servlets** (Jakarta EE, Tomcat 10), publicada como `war` (`miniloja`):
 **Aderência da evolução Web:** cadastro, listagem, consulta, atualização e
 exclusão **concluídos**; refinamentos de erro/concorrência **pendentes**.
 A Web reutiliza `ProdutoService` e não duplica as regras do domínio.
+
+### Evolução MVC/JSON da Etapa 1 (2026-12-24)
+
+Na branch `feat/implementando-roteamento-mvc`, a camada Web ganhou um
+roteamento MVC próprio sob `/app/*`, sem frameworks externos de rota:
+
+-   [x] `FrontController` (`@WebServlet("/app/*")`): composição das
+    dependências em `init()`, registro de rotas e despacho via `Router`;
+    `404` para rotas não casadas.
+-   [x] `framework.core.routing` (`Router`, `Route`, `RouteMatch`,
+    `RouteHandler`): registro por verbo HTTP, casamento por segmentos e
+    extração de parâmetros `{id}`.
+-   [x] `Request` e `Response`: fachadas sobre servlet com leitura de
+    parâmetros de rota/query/input e serialização JSON via Jackson.
+-   [x] `ProdutoController` (`index`, `show`, `store`), `ProdutoResponse`
+    (record) e `ProdutoMapper`: endpoints `GET /app/produtos`,
+    `GET /app/produtos/{id}` e `POST /app/produtos` com status HTTP.
+-   [x] `Produto.reconstituir(...)` e primeiro teste JUnit 5
+    (`ProdutoTest`), além de `jackson-databind` e `junit-jupiter` no
+    `pom.xml`; comentários de contexto colocados acima das alterações.
+-   [~] `store` ainda usa preço/categoria/descrição fixos para teste de
+    serialização; `Router`/`FrontController` mantêm logs de diagnóstico;
+    faltam rotas de atualização/exclusão e configuração do Surefire para
+    executar JUnit 5 no `mvn test`.
+
+**Aderência da evolução MVC/JSON:** estrutura de roteamento, controller,
+DTO/mapper e serialização **concluídos**; fluxo completo de escrita e
+execução automatizada de testes **pendentes**. O domínio e
+`ProdutoService` continuam reutilizados, sem duplicar regras de negócio.
 
 ## Etapa 2 --- Estoque
 
@@ -485,8 +553,8 @@ consegue concluir ou reverter operações de venda de maneira consistente.
 
 **Objetivo:** elevar a confiabilidade e a qualidade do projeto.
 
--   [ ] Adicionar JUnit.
--   [ ] Testar regras das entidades.
+-   [x] Adicionar JUnit (`junit` e `junit-jupiter` no `pom.xml` em 2026-12-24; falta configurar o Surefire para executar JUnit 5 no `mvn test`).
+-   [~] Testar regras das entidades (`ProdutoTest` cobre `reconstituir` preservando `id`/`quantidade`).
 -   [ ] Testar serviços.
 -   [ ] Testar repositórios.
 -   [ ] Criar testes de integração com PostgreSQL.
@@ -585,7 +653,7 @@ Use esta lista como referência de estudo ao longo das etapas.
 -   [x] Interfaces e classes abstratas (`ProdutoRepository` e
     `ProductDomainException`).
 -   [x] Enums.
--   [ ] Records.
+-   [x] Records (`ProdutoResponse` em 2026-12-24).
 -   [x] Generics (`List<Produto>`, `Optional<Produto>`).
 -   [x] Collections: `List`, `Set`, `Map`, `Queue` (`List` e `Map` em uso).
 -   [x] `HashMap`, `HashSet`, `ArrayList` e `EnumMap` (`HashMap` e
@@ -595,14 +663,19 @@ Use esta lista como referência de estudo ao longo das etapas.
 -   [x] `Optional` (inclusive `ifPresentOrElse` para sucesso/falha no menu).
 -   [x] Lambdas e functional interfaces (`ifPresentOrElse` e
     `System.out::println` no menu).
--   [ ] Streams.
+-   [x] Streams (`ProdutoController.index` converte a lista com `stream().map(...).toList()` em 2026-12-24).
 -   [x] `BigDecimal` (valores monetários, validação de preço no menu e no domínio).
 -   [ ] API `java.time`.
 -   [ ] I/O e NIO.
 -   [x] Maven.
 -   [x] Web com Servlets e JSP (`@WebServlet`, `doGet`/`doPost`,
     `forward`/`sendRedirect`, `request.setAttribute`) no Tomcat 10.
--   [ ] JUnit.
+-   [x] Front Controller + roteamento próprio (`@WebServlet("/app/*")`,
+    `RouteHandler` funcional, casamento de rotas e serialização JSON com
+    Jackson) em 2026-12-24.
+-   [~] JUnit (dependências e primeiro teste JUnit 5 adicionados em
+    2026-12-24; `mvn test` ainda não executa JUnit 5 sem configurar o
+    Surefire).
 -   [ ] JDBC.
 -   [ ] Transações e gerenciamento de recursos.
 
@@ -622,7 +695,7 @@ Antes de considerar um módulo concluído, verificar:
 -   [x] Os cenários principais e de erro foram testados manualmente em 2026-11-28.
 -   [x] O código compila e a aplicação continua executável.
 -   [x] A decisão por abstrações e padrões está justificada (ver item 5).
--   [x] O README e os checklists foram atualizados em 2026-12-12 (incluindo a camada Web com JSP).
+-   [x] O README e os checklists foram atualizados em 2026-12-12 (camada Web com JSP) e revisados em 2026-12-24 (roteamento MVC/JSON e aderências anteriores).
 
 ------------------------------------------------------------------------
 
@@ -666,11 +739,18 @@ Para cada funcionalidade:
                               ajustadas; todos os fluxos testados.      Aderência ≈96%; falta inverter a dependência
                                                                         do serviço para a interface `ProdutoRepository`.
 
-  2026-12-12 Etapa 1         Inversão de dependência concluída          Servlet cria o repositório em `init()` e o
-                              (`ProdutoService` → `ProdutoRepository`);   estado é em memória (perdido no redeploy).
-                              camada Web com JSP + Servlets (cadastro,   Erro de atualização retorna à listagem.
-                              listagem, edição, atualização e exclusão)  Aderência da Etapa 1 ≈98%; refinamentos da
-                              publicada como `war` no Tomcat 10.         Web pendentes.
+   2026-12-12 Etapa 1         Inversão de dependência concluída          Servlet cria o repositório em `init()` e o
+                               (`ProdutoService` → `ProdutoRepository`);   estado é em memória (perdido no redeploy).
+                               camada Web com JSP + Servlets (cadastro,   Erro de atualização retorna à listagem.
+                               listagem, edição, atualização e exclusão)  Aderência da Etapa 1 ≈98%; refinamentos da
+                               publicada como `war` no Tomcat 10.         Web pendentes.
+
+   2026-12-24 Etapa 1         Roteamento MVC/JSON sob `/app/*`            `store` ainda usa dados fixos para teste de
+                               (FrontController, Router, Request,          serialização; logs de diagnóstico no
+                               Response, ProdutoController,               Router/FrontController; Surefire padrão
+                               ProdutoResponse, ProdutoMapper),           não executa JUnit 5. Aderência da Etapa 1
+                               reconstituição de `Produto`, JUnit e       revisada em ≈98% (Etapa 0: 100%); Etapa 9
+                               comentários de contexto no código.         iniciada.
 
 
 ------------------------------------------------------------------------
